@@ -144,7 +144,6 @@ pub const ReviewItemRecord = struct {
         return self.reason[0..@as(usize, self.reason_len)];
     }
 
-    // Scope and route are views of the reviewed resource for the matching kind.
     pub fn objectScopeSlice(self: *const ReviewItemRecord) []const u8 {
         return if (self.kind == .object_access) self.resourceSlice() else "";
     }
@@ -365,7 +364,6 @@ pub const Session = struct {
         self.display_revision = display_revision_sequence;
     }
 
-    // Binding or detaching native identity chrome changes the composed frame.
     pub fn setTrustedView(self: *Session, view: ?*const @import("trusted_identity_entry.zig").View) void {
         self.trusted_view = view;
         self.touchDisplay();

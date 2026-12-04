@@ -49,8 +49,6 @@ pub fn clearContinuation() void {
     state.resume_requested = 0;
 }
 
-// native_entry_state.inc is the assembly view of this layout. Every image that
-// links native entry fails to compile if a field, size or mode bit drifts.
 comptime {
     asm_abi.expectConstants("native_entry_state.inc", @embedFile("native_entry_state.inc"), .{
         .{ "CPU_KERNEL_STACK_TOP", @offsetOf(State, "kernel_stack_top") },

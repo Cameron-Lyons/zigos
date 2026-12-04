@@ -228,8 +228,7 @@ const TestFixture = if (@import("builtin").is_test) struct {
         return .{ .prepared = self.prepared, .workspace_id = self.workspace_id, .object_id = 11, .path = "notes.md", .user_grant = .{ .kind = .object_access, .resource = "notes.md", .allow = true, .local_only = true, .expires_at_ticks = 100 } };
     }
 
-    fn authority(self: *@This(), granted: Grant, now_ticks: u64) storage_service.AuthorityContext {
-        _ = self;
+    fn authority(_: *@This(), granted: Grant, now_ticks: u64) storage_service.AuthorityContext {
         return .{ .task_id = granted.prepared.task_id, .principal = granted.share.principal_id, .capability_id = granted.capability_id, .now_ticks = now_ticks };
     }
 } else struct {};

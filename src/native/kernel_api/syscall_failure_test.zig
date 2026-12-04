@@ -1291,10 +1291,11 @@ fn expectHostRingMapped(address: usize, mapped: bool) !void {
         defer if (object != 0) {
             _ = std.c.mach_port_deallocate(task, object);
         };
-        // A hole returns the next mapping, or KERN_INVALID_ADDRESS (1) when
-        // none follows. Any other error must not masquerade as a freed ring.
+        // A hole returns the next mapping, or KERN_INVALID_ADDRESS when none
+        // follows. Any other error must not masquerade as a freed ring.
         if (result != 0) {
-            try std.testing.expectEqual(@as(std.c.kern_return_t, 1), result);
+            const KERN_INVALID_ADDRESS: std.c.kern_return_t = 1;
+            try std.testing.expectEqual(KERN_INVALID_ADDRESS, result);
             try std.testing.expect(!mapped);
             return;
         }

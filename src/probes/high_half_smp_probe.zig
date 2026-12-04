@@ -48,7 +48,7 @@ const proof = @import("high_half_probe.zig");
 
 const PAGE_BYTES: usize = 4096;
 const PROOF_CPU_COUNT: usize = 16;
-const AP_ENTRY_CR4: usize = 0x40620; // PAE, OSFXSR, OSXMMEXCPT and OSXSAVE.
+const AP_ENTRY_CR4: usize = x86.CR4_PAE | x86.CR4_OSFXSR | x86.CR4_OSXMMEXCPT | x86.CR4_OSXSAVE;
 // The host harness pins this explicit emulator clock. QEMU need not advertise
 // CPUID.15H, so this isolated timing contract is separate from CPU admission.
 const PROOF_TSC_FREQUENCY_HZ: u64 = 2_400_000_000;

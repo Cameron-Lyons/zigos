@@ -254,7 +254,7 @@ pub fn SyncPortWith(comptime ServiceType: type) type {
         ) (AuthorityError || Error)!ReplicationSummary {
             _ = try self.requireSyncAuthority(authority);
             const policy = self.service.findWorkspacePolicy(workspace_id) orelse return error.WorkspacePolicyNotFound;
-            try self.authorizeWorkspaceAnyShare(store, policy, to_device, transport, authority.now_ticks);
+            try authorizeWorkspaceAnyShare(store, policy, to_device, transport, authority.now_ticks);
             return self.service.replicateWorkspace(store, workspace_id, from_device, to_device, transport);
         }
 
@@ -266,7 +266,7 @@ pub fn SyncPortWith(comptime ServiceType: type) type {
         ) (AuthorityError || Error)!TransportFrame {
             _ = try self.requireSyncAuthority(authority);
             const policy = self.service.findWorkspacePolicy(request.workspace_id) orelse return error.WorkspacePolicyNotFound;
-            try self.authorizeWorkspaceFrameShare(store, policy, request, authority.now_ticks);
+            try authorizeWorkspaceFrameShare(store, policy, request, authority.now_ticks);
             return self.service.acceptTransportFrame(store, request);
         }
 
@@ -364,14 +364,12 @@ pub fn SyncPortWith(comptime ServiceType: type) type {
         }
 
         fn authorizeWorkspaceAnyShare(
-            self: *Self,
             store: *const storage_service.Service,
             policy: *const WorkspacePolicy,
             target_device: principal.PrincipalId,
             transport: TransportMode,
             now_ticks: u64,
         ) Error!void {
-            _ = self;
             if (!policy.require_shared_access) return;
             if (!store.workspaceHasAnyAccess(policy.workspace_id, .{
                 .principal_id = target_device,
@@ -381,13 +379,11 @@ pub fn SyncPortWith(comptime ServiceType: type) type {
         }
 
         fn authorizeWorkspaceFrameShare(
-            self: *Self,
             store: *const storage_service.Service,
             policy: *const WorkspacePolicy,
             request: TransportFrameRequest,
             now_ticks: u64,
         ) Error!void {
-            _ = self;
             if (!policy.require_shared_access) return;
             if (!store.workspaceHasAccess(policy.workspace_id, .{
                 .principal_id = request.target_device,

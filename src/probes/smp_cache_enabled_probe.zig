@@ -82,7 +82,6 @@ fn snapshotMatches(expected: *const cache.BootstrapMtrrSnapshot, actual: *const 
     return std.mem.eql(u8, std.mem.asBytes(expected), std.mem.asBytes(actual));
 }
 
-// The probe assembly addresses Result and ControlRecord by these offsets.
 comptime {
     asm_abi.expectConstants("smp_cache_enabled_probe.S", @embedFile("smp_cache_enabled_probe.S"), .{
         .{ "PROOF_FIRST_OFFSET", @offsetOf(Result, "first") },

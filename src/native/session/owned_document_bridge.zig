@@ -361,7 +361,6 @@ test "Notes factory approval grants one real object path and revocation clears a
 test "Notes bridge hosted mailbox refusal unwinds real document clipboard window task and temporary construction authority" {
     if (@import("builtin").target.os.tag == .freestanding) return error.SkipZigTest;
     const manager_mod = @import("session_manager.zig");
-    const ids = @import("../core/ids.zig");
     const signing = @import("../core/signing.zig");
     const signer_fixture = @import("../../tests/fixtures/document_signer.zig");
     const manager = try std.testing.allocator.create(manager_mod.SessionManager);
@@ -418,5 +417,4 @@ test "Notes bridge hosted mailbox refusal unwinds real document clipboard window
     manager.revokeApprovedDocument(approved, 11);
     try std.testing.expect(storage.findShareGrant(record.id, approved.share.principal_id) == null);
     try std.testing.expect(!grants.live(kernel, storage, approved, 11));
-    _ = ids;
 }

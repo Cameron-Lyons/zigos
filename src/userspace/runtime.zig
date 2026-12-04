@@ -85,12 +85,11 @@ else
     struct {
         fn zigos_probe_gp() void {}
 
-        fn call(opcode: abi.NativeOperation, _: usize, _: usize, _: usize) struct {
+        fn call(_: abi.NativeOperation, _: usize, _: usize, _: usize) struct {
             status: abi.SyscallStatus,
             bytes_written: u32,
             denial_reason: abi.DenialReason,
         } {
-            _ = opcode;
             return .{ .status = .unavailable, .bytes_written = 0, .denial_reason = .none };
         }
     };

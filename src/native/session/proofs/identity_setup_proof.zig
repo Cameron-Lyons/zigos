@@ -10,8 +10,7 @@ const display = @import("../../platform/desktop_display.zig");
 const framebuffer = @import("../../../kernel/platform/framebuffer_hw.zig");
 const console = @import("../../../kernel/utils/console.zig");
 
-pub fn run(manager: anytype, io: anytype, request: provisioning.Request, pin: []const u8, retained: ?*const recovery.Record, exporter: anytype, scratch: *[catalog.MAX_BYTES]u8, expected_failure: ?anyerror) !?enrollment.Record {
-    _ = scratch;
+pub fn run(manager: anytype, io: anytype, request: provisioning.Request, pin: []const u8, retained: ?*const recovery.Record, exporter: anytype, expected_failure: ?anyerror) !?enrollment.Record {
     const clock = identity_proof.ProofClock.init();
     const owner = try manager.attachIdentityOwner(io, .{ .owner = request.owner, .parent_handle = request.parent_handle, .anchor_index = request.anchor_index, .boot_index = request.boot_index, .boot_instance = @import("../../../kernel/platform/secure_random.zig").bootInstanceId(), .input_timeout_ticks = 3000, .operation_timeout_ticks = 3000, .lifetime_ticks = 1000 }, clock.now());
     const entry = &owner.setup;

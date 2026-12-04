@@ -129,7 +129,6 @@ fn firstTargetDriverProvider(
 }
 
 pub fn proveBootedPostActivationHealthChecks(
-    runtime: *task_runtime.Runtime,
     capability_table: *capability.CapabilityTable,
     supervisor: *supervisor_mod.Supervisor,
     storage: *storage_service.Service,
@@ -268,7 +267,6 @@ pub fn proveBootedPostActivationHealthChecks(
         try std.testing.expect(std.mem.indexOf(u8, exported, needle) != null);
     }
     try std.testing.expect(std.mem.indexOf(u8, exported, "failure=none") != null);
-    _ = runtime;
 }
 
 fn seedBootedHealthStorageProbe(

@@ -374,8 +374,7 @@ fn VirtualWindow(comptime base: u64, comptime end_exclusive: u64, comptime capac
 }
 
 pub const FreestandingMmu = struct {
-    // This cursor describes hosted metadata fixtures only; never physical RAM.
-    next_physical_frame: u64 = 1,
+    next_host_model_frame: u64 = 1,
     hosted_physical_backing: if (native_physical_frames) void else ?HostedPhysicalBacking = if (native_physical_frames) {} else null,
     // Group address spaces share one page table, so task windows are unique
     // across every task. A task run becomes reusable when its mapping is
@@ -398,13 +397,13 @@ pub const FreestandingMmu = struct {
         if (self.hosted_physical_backing) |backend| {
             return allocateZeroedFrames(HostedBackingAdapter{ .backend = backend }, count);
         }
-        const base_frame = self.next_physical_frame;
+        const base_frame = self.next_host_model_frame;
         const next_frame = std.math.add(u64, base_frame, @intCast(count)) catch return error.TableFull;
         const frame_offset = std.math.mul(u64, base_frame, PAGE_SIZE) catch return error.TableFull;
         const physical_base = std.math.add(u64, HOST_MODEL_PHYSICAL_BASE, frame_offset) catch return error.TableFull;
         const end_offset = std.math.mul(u64, next_frame, PAGE_SIZE) catch return error.TableFull;
         _ = std.math.add(u64, HOST_MODEL_PHYSICAL_BASE, end_offset) catch return error.TableFull;
-        self.next_physical_frame = next_frame;
+        self.next_host_model_frame = next_frame;
         return physical_base;
     }
 
@@ -633,7 +632,7 @@ const TableBacking = struct {
     mapping_index: MappingIndex = MappingIndex.init(),
 
     fn initializeZeroed(self: *TableBacking) void {
-        self.mmu.next_physical_frame = 1;
+        self.mmu.next_host_model_frame = 1;
         self.mmu.task_window.next_page = 1;
         self.mmu.accelerator_window.next_page = 1;
     }
@@ -861,7 +860,6 @@ pub const Table = struct {
         errdefer if (!backing.mapping_index.remove(task_id.raw(), edge_index)) {
             native_util.impossibleByInvariant("failed shared-memory map releases its reserved task index edge");
         };
-        // A failed map returns its window and the allocation cursor.
         const previous_virtual_page = backing.mmu.task_window.next_page;
         const mapping_descriptor = try backing.mmu.mapTask(object, task_id);
         errdefer {
@@ -976,7 +974,7 @@ pub const Table = struct {
             native_util.impossibleByInvariant("shared-memory release removes its exact owned generational slot");
         }
         if (backing.arena.countInUse() == 0 and backing.mmu.mappings.countInUse() == 0) {
-            backing.mmu.next_physical_frame = 1;
+            backing.mmu.next_host_model_frame = 1;
             backing.mmu.task_window.next_page = 1;
             backing.mmu.accelerator_window.next_page = 1;
         }
@@ -995,12 +993,12 @@ pub const Table = struct {
         }
         const model = backing.mmu.usesHostedPhysicalModel();
         const frame_start = if (model) (object.page_base - HOST_MODEL_PHYSICAL_BASE) / PAGE_SIZE else 0;
-        if (model and backing.mmu.next_physical_frame != frame_start + object.page_count) {
+        if (model and backing.mmu.next_host_model_frame != frame_start + object.page_count) {
             native_util.impossibleByInvariant("unpublished hosted shared memory owns the model allocator tail");
         }
         _ = self.revoke(object_id) catch |err|
             native_util.impossibleByInvariantError("shared-memory rollback revokes its live object", err);
-        if (model) backing.mmu.next_physical_frame = frame_start;
+        if (model) backing.mmu.next_host_model_frame = frame_start;
     }
 
     pub fn retireTask(self: *Table, task_id: ids.TaskId) TaskRetirement {
@@ -1553,7 +1551,7 @@ test "allocated shared memory backing initializes every arena and index" {
     @memset(std.mem.asBytes(&backing), 0);
     backing.initializeZeroed();
 
-    try std.testing.expectEqual(@as(u64, 1), backing.mmu.next_physical_frame);
+    try std.testing.expectEqual(@as(u64, 1), backing.mmu.next_host_model_frame);
     try std.testing.expectEqual(@as(usize, 0), backing.arena.countInUse());
     try std.testing.expectEqual(@as(usize, 0), backing.mmu.mappings.countInUse());
 
@@ -1577,14 +1575,14 @@ test "unpublished shared memory rollback restores frame reservation and invalida
     var table = Table.init();
     const owner = ids.task(10);
     const existing = try table.create(owner, PAGE_SIZE);
-    const frame_cursor = table.mmuForTests().next_physical_frame;
+    const frame_cursor = table.mmuForTests().next_host_model_frame;
     var previous_id = ids.SharedMemoryId.zero;
     for (0..MAX_SHARED_MEMORY_OBJECTS * 2) |_| {
         const unpublished = try table.create(owner, 2 * PAGE_SIZE);
         try std.testing.expect(!unpublished.id.eql(previous_id));
         table.rollbackCreate(unpublished.id);
         previous_id = unpublished.id;
-        try std.testing.expectEqual(frame_cursor, table.mmuForTests().next_physical_frame);
+        try std.testing.expectEqual(frame_cursor, table.mmuForTests().next_host_model_frame);
         try std.testing.expectEqual(@as(usize, 1), table.activeCount());
         try std.testing.expectEqual(PAGE_SIZE, table.liveOwnedBytesForTask(owner));
         try std.testing.expectError(error.SharedMemoryNotFound, table.descriptor(unpublished.id));
@@ -1651,7 +1649,7 @@ test "revoking the final shared memory object reclaims descriptor cursors" {
     try std.testing.expect(try table.detachAccelerator(object.id, .gpu));
 
     const mmu = table.mmuForTests();
-    try std.testing.expectEqual(@as(u64, 1), mmu.next_physical_frame);
+    try std.testing.expectEqual(@as(u64, 1), mmu.next_host_model_frame);
     try std.testing.expectEqual(@as(u16, 0), mmu.task_window.count);
     try std.testing.expectEqual(@as(u32, 1), mmu.task_window.next_page);
     try std.testing.expectEqual(@as(u16, 0), mmu.accelerator_window.count);
@@ -1882,9 +1880,9 @@ test "shared memory exhaustion retires object slots before allocating frames" {
     try std.testing.expectError(error.SharedMemoryNotFound, table.map(last.id, ids.task(8)));
     _ = try table.revoke(next.id);
     @memset(&backing.arena.slot_generations, indexed_arena.EXHAUSTED_HANDLE_GENERATION);
-    const next_frame = table.mmuForTests().next_physical_frame;
+    const next_frame = table.mmuForTests().next_host_model_frame;
     try std.testing.expectError(error.TableFull, table.create(ids.task(9), PAGE_SIZE));
-    try std.testing.expectEqual(next_frame, table.mmuForTests().next_physical_frame);
+    try std.testing.expectEqual(next_frame, table.mmuForTests().next_host_model_frame);
     try std.testing.expectEqual(@as(usize, 0), table.activeCount());
 }
 
@@ -1898,10 +1896,10 @@ test "shared memory object creation failures preserve capacity and frame allocat
         _ = try table.create(ids.task(@intCast(index + 100)), PAGE_SIZE);
     }
 
-    const next_frame_before_full = table.mmuForTests().next_physical_frame;
+    const next_frame_before_full = table.mmuForTests().next_host_model_frame;
     try std.testing.expectError(error.TableFull, table.create(ids.task(1_000), PAGE_SIZE));
     try std.testing.expectEqual(MAX_SHARED_MEMORY_OBJECTS, table.activeCount());
-    try std.testing.expectEqual(next_frame_before_full, table.mmuForTests().next_physical_frame);
+    try std.testing.expectEqual(next_frame_before_full, table.mmuForTests().next_host_model_frame);
 }
 
 test "shared memory page rounding handles the complete size domain" {
@@ -1917,23 +1915,23 @@ test "shared memory physical reservation validates its complete extent before ad
     const last_end_frame = (maximum - HOST_MODEL_PHYSICAL_BASE) / PAGE_SIZE;
     var mmu = FreestandingMmu.init();
     try std.testing.expectError(error.SizeZero, mmu.allocatePhysicalFrames(0));
-    try std.testing.expectEqual(@as(u64, 1), mmu.next_physical_frame);
+    try std.testing.expectEqual(@as(u64, 1), mmu.next_host_model_frame);
     try std.testing.expectError(error.TableFull, mmu.allocatePhysicalFrames(std.math.maxInt(usize)));
-    try std.testing.expectEqual(@as(u64, 1), mmu.next_physical_frame);
+    try std.testing.expectEqual(@as(u64, 1), mmu.next_host_model_frame);
 
-    mmu.next_physical_frame = last_end_frame;
+    mmu.next_host_model_frame = last_end_frame;
     try std.testing.expectError(error.TableFull, mmu.allocatePhysicalFrames(1));
-    try std.testing.expectEqual(last_end_frame, mmu.next_physical_frame);
-    mmu.next_physical_frame = maximum / PAGE_SIZE;
+    try std.testing.expectEqual(last_end_frame, mmu.next_host_model_frame);
+    mmu.next_host_model_frame = maximum / PAGE_SIZE;
     try std.testing.expectError(error.TableFull, mmu.allocatePhysicalFrames(1));
-    try std.testing.expectEqual(maximum / PAGE_SIZE, mmu.next_physical_frame);
+    try std.testing.expectEqual(maximum / PAGE_SIZE, mmu.next_host_model_frame);
 
-    mmu.next_physical_frame = last_end_frame - 1;
+    mmu.next_host_model_frame = last_end_frame - 1;
     const last_base = try mmu.allocatePhysicalFrames(1);
     try std.testing.expectEqual(HOST_MODEL_PHYSICAL_BASE + (last_end_frame - 1) * PAGE_SIZE, last_base);
-    try std.testing.expectEqual(last_end_frame, mmu.next_physical_frame);
+    try std.testing.expectEqual(last_end_frame, mmu.next_host_model_frame);
     try std.testing.expectError(error.TableFull, mmu.allocatePhysicalFrames(1));
-    try std.testing.expectEqual(last_end_frame, mmu.next_physical_frame);
+    try std.testing.expectEqual(last_end_frame, mmu.next_host_model_frame);
 }
 
 test "shared memory oversized creation leaves live objects and reusable capacity intact" {
@@ -1943,10 +1941,10 @@ test "shared memory oversized creation leaves live objects and reusable capacity
     const existing = try table.create(owner, PAGE_SIZE);
     try table.map(existing.id, owner);
     const mapping = try table.freestandingTaskMappingDescriptor(existing.id, owner);
-    const next_frame = table.mmuForTests().next_physical_frame;
+    const next_frame = table.mmuForTests().next_host_model_frame;
     for ([_]usize{ std.math.maxInt(usize), std.math.maxInt(usize) - PAGE_SIZE + 1 }) |size| {
         try std.testing.expectError(error.TableFull, table.create(owner, size));
-        try std.testing.expectEqual(next_frame, table.mmuForTests().next_physical_frame);
+        try std.testing.expectEqual(next_frame, table.mmuForTests().next_host_model_frame);
         try std.testing.expectEqual(@as(usize, 1), table.activeCount());
         try std.testing.expectEqual(@as(usize, PAGE_SIZE), table.liveOwnedBytesForTask(owner));
         try std.testing.expectEqualDeep(mapping, try table.freestandingTaskMappingDescriptor(existing.id, owner));

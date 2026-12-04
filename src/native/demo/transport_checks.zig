@@ -58,7 +58,6 @@ pub fn run(
         storage_task_desc.task_id,
         bootstrap_capabilities.serviceBootstrapRights(),
         3,
-        3,
     ) catch |err| native_util.bootProofFailure("transport checks", err);
     executeUserspaceProbe(env, storage_task_desc.task_id);
     const transport_probe_task = userspace_launch.launchRegisteredKernel(
@@ -90,7 +89,6 @@ pub fn run(
         state.session_capability.id,
         transport_probe_task.task_id,
         bootstrap_capabilities.transportBootstrapRights(),
-        4,
         4,
     ) catch |err| native_util.bootProofFailure("transport checks", err);
     common.printBootMarker(boot_markers.transport_task_create_ok);
@@ -299,7 +297,6 @@ pub fn run(
         .{ .kind = .task, .id = termination_probe_task.task_id },
         .{ .task = .{ .task_terminate = true } },
         state.ids.policy_authority,
-        18,
         8,
     ) catch |err| native_util.bootProofFailure("transport checks", err);
     _ = kernel_port.taskTerminate(.{

@@ -214,7 +214,6 @@ pub fn selfTest(ctx: *Ctx) !void {
         const lock = try std.Io.Dir.cwd().openFile(ctx.io, try hw.join(ctx, valid, "proof-manifest.txt"), .{ .follow_symlinks = false, .lock = .exclusive, .lock_nonblocking = true });
         defer lock.close(ctx.io);
         try expectFail(ctx, valid, options, "ceremony-busy-checker");
-        // Confirm a held ceremony lock prevents statement publication as well.
         if (hw.writeStatement(ctx, valid, root)) |_| return error.ExpectedHardwareWriterLockRejection else |_| {}
     }
     const cases = [_][]const u8{ "missing-verifier", "spoof-verifier", "wrong-verifier-digest", "stale-nonce", "stale-production-log", "stale-verification-log", "production-notes-fixture", "tampered-statement", "spoofed-scalar-counts", "stale-cycle-log", "missing-cycle-log", "duplicate-cycle", "stale-quote", "invalid-quote", "invalid-signature", "missing-quote", "checkpoint-error", "checkpoint-after-ready", "disabled-secure-boot", "unverified-boot-image", "missing-verification-ready", "device-mismatch", "legacy-digest-entry", "tampered-release-manifest", "tampered-root-evidence", "artifact-hash", "symlink-evidence", "symlink-cycle-directory", "unlisted-cycle", "duplicate-key", "noncanonical-contract", "duplicate-contract", "insufficient-cycle", "duplicate-cycle-digest", "untrusted-verifier-location", "untrusted-root-location", "internal-trust-state", "wrong-release-verifier-digest", "wrong-root-digest" };

@@ -84,7 +84,6 @@ pub fn bootedUserspaceServicePathsProveSyncDriverIsolationAndResourceAccounting(
         session_manager.testing.compositorSessionPtr(),
     );
     try platform_health.proveBootedPostActivationHealthChecks(
-        runtime,
         capability_table,
         supervisor,
         storage,

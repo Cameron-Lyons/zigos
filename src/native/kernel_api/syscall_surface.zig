@@ -477,8 +477,7 @@ test "syscall surface explains preflight request failures" {
 }
 
 test "syscall surface cold diagnostics match the frozen detailed result oracle" {
-    // Independent literals captured from the old ordinary dispatch in both
-    // Debug and ReleaseFast. Expected records never call a diagnostic builder.
+    // Expected records never call a diagnostic builder.
     const Golden = struct {
         caller: u64,
         opcode: u16,
@@ -606,8 +605,6 @@ test "syscall surface cold diagnostics match the frozen detailed result oracle" 
         try std.testing.expectEqual(generation_before, test_kernel.capabilities.mutationGeneration());
         try std.testing.expect(std.meta.eql(port_before, test_kernel.port));
     }
-    // The fifth captured case is a successful scalar result, whose detailed
-    // record is entirely default even with nonzero caller/time context.
     explainDispatchInto(.{ .status = .success }, 7, 19, 272, &detailed.diagnostics);
     try std.testing.expectEqualDeep(Diagnostics{}, detailed.diagnostics);
 }

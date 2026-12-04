@@ -820,7 +820,7 @@ pub fn ServiceWith(comptime config: ServiceConfig) type {
             };
 
             try self.authorizeTransport(policy, transport, &summary);
-            try self.authorizeWorkspaceAnyShare(store, policy, to_device, transport);
+            try authorizeWorkspaceAnyShare(store, policy, to_device, transport);
             try self.evaluateOverlay(policy, workspace_id, &summary);
 
             const last_replicated_generation = self.replicaWorkspaceGeneration(workspace_id, to_device);
@@ -834,7 +834,7 @@ pub fn ServiceWith(comptime config: ServiceConfig) type {
                     summary.skipped_entry_count += 1;
                     continue;
                 }
-                if (!self.workspaceEntryShareAllowed(store, policy, to_device, transport, entry)) {
+                if (!workspaceEntryShareAllowed(store, policy, to_device, transport, entry)) {
                     summary.skipped_entry_count += 1;
                     summary.share_denied_entry_count += 1;
                     continue;
@@ -892,7 +892,7 @@ pub fn ServiceWith(comptime config: ServiceConfig) type {
             try self.ensureTrustedDevices(request.source_device, request.target_device);
             const policy = self.findWorkspacePolicy(request.workspace_id) orelse return error.WorkspacePolicyNotFound;
             try self.authorizeTransport(policy, request.transport, null);
-            try self.authorizeWorkspaceFrameShare(store, policy, request);
+            try authorizeWorkspaceFrameShare(store, policy, request);
             if (policy.personal_e2ee and !request.encrypted) return error.TransportDenied;
             if (self.findDuplicateInboundFrame(request)) |duplicate| {
                 try self.recordDuplicateInboundFrame(duplicate.frame.id);
@@ -1162,13 +1162,11 @@ pub fn ServiceWith(comptime config: ServiceConfig) type {
         }
 
         fn authorizeWorkspaceAnyShare(
-            self: *Self,
             store: *const storage_service.Service,
             policy: *const WorkspacePolicy,
             target_device: principal.PrincipalId,
             transport: TransportMode,
         ) Error!void {
-            _ = self;
             if (!policy.require_shared_access) return;
             const scope = shareNetworkScopeForTransport(transport);
             if (!store.workspaceHasAnyAccess(policy.workspace_id, .{
@@ -1179,14 +1177,12 @@ pub fn ServiceWith(comptime config: ServiceConfig) type {
         }
 
         fn workspaceEntryShareAllowed(
-            self: *Self,
             store: *const storage_service.Service,
             policy: *const WorkspacePolicy,
             target_device: principal.PrincipalId,
             transport: TransportMode,
             entry: workspace.Entry,
         ) bool {
-            _ = self;
             if (!policy.require_shared_access) return true;
             return store.workspaceHasAccess(policy.workspace_id, .{
                 .principal_id = target_device,
@@ -1198,12 +1194,10 @@ pub fn ServiceWith(comptime config: ServiceConfig) type {
         }
 
         fn authorizeWorkspaceFrameShare(
-            self: *Self,
             store: *const storage_service.Service,
             policy: *const WorkspacePolicy,
             request: TransportFrameRequest,
         ) Error!void {
-            _ = self;
             if (!policy.require_shared_access) return;
             if (!store.workspaceHasAccess(policy.workspace_id, .{
                 .principal_id = request.target_device,

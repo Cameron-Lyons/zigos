@@ -136,8 +136,6 @@ pub fn currentCpuIndex() u8 {
     return cpu_identity.currentIndex();
 }
 
-// The shared executor, kernel port, and service tables belong to the BSP.
-// APs service architectural interrupts; they do not dispatch runtime work.
 pub inline fn runtimeOwnerCpu() u8 {
     return cpu_identity.BSP_INDEX;
 }

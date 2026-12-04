@@ -112,7 +112,7 @@ pub fn run(manager: anytype, io: anytype) !void {
         record = try Record.decode(payload);
     } else {
         io.corrupt_persistence = true;
-        _ = try setup_proof.run(manager, io, request, pin, null, Exporter(@TypeOf(io.*)){ .io = io, .storage = storage, .record = &record }, &scratch, error.IntegrityFailure);
+        _ = try setup_proof.run(manager, io, request, pin, null, Exporter(@TypeOf(io.*)){ .io = io, .storage = storage, .record = &record }, error.IntegrityFailure);
         if (io.persist_commands != 1 or io.da_resets != 0) return error.InvalidSetupPersistence;
         record.stage = .owner;
         try save(storage, record);
@@ -179,7 +179,7 @@ pub fn run(manager: anytype, io: anytype) !void {
             .enrolled => unreachable,
         }
         if (record.stage != .finish) {
-            _ = try setup_proof.run(manager, io, request, pin, &retained, setup_proof.NoExport{}, &scratch, error.IntegrityFailure);
+            _ = try setup_proof.run(manager, io, request, pin, &retained, setup_proof.NoExport{}, error.IntegrityFailure);
             if (io.da_resets != 0 or (record.stage != .persistence and io.persist_commands != 0)) return error.RepeatedProvisioningMutation;
             const expected_writes: usize = if (record.stage == .write or record.stage == .boot_write) 1 else 0;
             const expected_locks: usize = if (record.stage == .boot_lock) 1 else 0;
@@ -200,7 +200,7 @@ pub fn run(manager: anytype, io: anytype) !void {
             try save(storage, record);
             halt(marker);
         }
-        const completed = (try setup_proof.run(manager, io, request, pin, &retained, setup_proof.NoExport{}, &scratch, null)) orelse return error.MissingSetupIdentity;
+        const completed = (try setup_proof.run(manager, io, request, pin, &retained, setup_proof.NoExport{}, null)) orelse return error.MissingSetupIdentity;
         if (!std.mem.eql(u8, &(try completed.digest()), &(try identity.digest())) or io.persist_commands != 0 or io.nv_writes != 0 or io.nv_write_locks != 0 or io.da_resets != 0) return error.RepeatedCompletedEnrollment;
         const boot_enrollment = try provisioning.loadBoot(io, storage, request.boot_index);
         if (!std.meta.eql(boot_enrollment.trusted, retained.trusted)) return error.BootEnrollmentChanged;

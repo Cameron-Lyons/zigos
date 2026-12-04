@@ -19,6 +19,12 @@ const userspace_launch = @import("../task/userspace_launch.zig");
 const userspace_loader = @import("../task/userspace_loader.zig");
 const userspace_scheduler = @import("../task/userspace_scheduler.zig");
 
+const boot_epoch_root_lease: capability.CapabilityLease = .{
+    .issued_at_ticks = 0,
+    .expires_at_ticks = std.math.maxInt(u64),
+    .renewable = false,
+};
+
 pub const Error = error{ MissingBootstrapGrant, DriverAttachmentNotAllowed } || device_inventory.Error || userspace_launch.Error || userspace_boot_registry.Error || component_port.Error || driver_service.Error || service_registry.Error;
 pub const DIRECT_SERVICE_AUTHORITY_TASK_INDEX_RELOOKUPS: u8 = 0;
 pub const BOOTSTRAP_DRIVER_TASK_INDEX_LOOKUPS: u8 = 1;
@@ -78,12 +84,7 @@ inline fn launchContractServiceAt(request: LaunchServiceRequest, now_ticks: u64)
                 .local_only = true,
                 .broker_only = true,
             },
-            .lease = .{
-                // Trusted bootstrap roots are valid from the boot epoch.
-                .issued_at_ticks = 0,
-                .expires_at_ticks = std.math.maxInt(u64),
-                .renewable = false,
-            },
+            .lease = boot_epoch_root_lease,
             .audit = .{
                 .policy_generation = 1,
                 .source_task_id = 0,
@@ -118,7 +119,6 @@ inline fn launchContractServiceAt(request: LaunchServiceRequest, now_ticks: u64)
             request.authority_capability_id,
             service_task.task_id,
             bootstrap_rights,
-            request.entry.boot_correlation_base + 1,
             0,
         );
         break :blk .{ service_task.task_id, derived_authority };
@@ -183,12 +183,7 @@ pub fn attachDriver(
             .local_only = true,
             .broker_only = true,
         },
-        .lease = .{
-            // Trusted bootstrap roots are valid from the boot epoch.
-            .issued_at_ticks = 0,
-            .expires_at_ticks = std.math.maxInt(u64),
-            .renewable = false,
-        },
+        .lease = boot_epoch_root_lease,
         .audit = .{
             .policy_generation = 1,
             .source_task_id = 0,

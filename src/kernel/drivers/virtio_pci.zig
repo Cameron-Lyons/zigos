@@ -3,9 +3,13 @@ const std = @import("std");
 
 pub const VENDOR: u16 = 0x1AF4;
 pub const NET_DEVICE: u16 = 0x1041;
-pub const REQUIRED_FEATURES: u64 = (@as(u64, 1) << 5) | // MAC
-    (@as(u64, 1) << 32) | // VERSION_1
-    (@as(u64, 1) << 33); // ACCESS_PLATFORM: never bypass DMA translation
+const VIRTIO_NET_F_MAC: u6 = 5;
+const VIRTIO_F_VERSION_1: u6 = 32;
+// Required so the device never bypasses DMA translation.
+const VIRTIO_F_ACCESS_PLATFORM: u6 = 33;
+pub const REQUIRED_FEATURES: u64 = (@as(u64, 1) << VIRTIO_NET_F_MAC) |
+    (@as(u64, 1) << VIRTIO_F_VERSION_1) |
+    (@as(u64, 1) << VIRTIO_F_ACCESS_PLATFORM);
 pub const Bar = @import("pci.zig").BarAperture;
 pub const Region = struct {
     bar: u8,
@@ -168,7 +172,7 @@ test "virtio pci validates modern regions and bounds queue notifications" {
     try std.testing.expectEqual(@as(u32, 0x104), (try layout.notification(1)).offset);
     try std.testing.expectError(error.InvalidRegion, layout.notification(64));
     try std.testing.expectEqual(REQUIRED_FEATURES, try negotiate(std.math.maxInt(u64)));
-    for ([_]u6{ 5, 32, 33 }) |bit| try std.testing.expectError(error.MissingFeatures, negotiate(REQUIRED_FEATURES & ~(@as(u64, 1) << bit)));
+    for ([_]u6{ VIRTIO_NET_F_MAC, VIRTIO_F_VERSION_1, VIRTIO_F_ACCESS_PLATFORM }) |bit| try std.testing.expectError(error.MissingFeatures, negotiate(REQUIRED_FEATURES & ~(@as(u64, 1) << bit)));
 }
 
 test "virtio pci rejects truncated cyclic and escaping capabilities" {

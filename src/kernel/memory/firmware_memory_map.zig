@@ -878,8 +878,6 @@ test "unequal arena receipts enforce their own provenance WB and GOP boundaries"
         info.paging.framebuffer_base = arenas.final_base + arenas.finalBytes() - 1;
         info.paging.framebuffer_bytes = 1;
         try fixture.expectRejectedRetirement(error.InvalidHandoffRange, &allocator, &retirement, &info, view, arenas.final_base, 3);
-        // GOP immediately after a small arena was inside the old fixed 16 MiB
-        // envelope. It is now a distinct protected allocation, never reclaimed.
         info.paging.framebuffer_base = arenas.final_base + arenas.finalBytes();
         info.paging.framebuffer_bytes = TEST_PAGE_SIZE;
         allocator = try fixture.prepareRetirement(&storage, &info, view);
@@ -1388,8 +1386,7 @@ test "both loader paging arenas stay owned and cannot become framebuffer aliases
     try std.testing.expect(!authority.permits(&allocator, 96 * mib, 96 * mib + TEST_PAGE_SIZE, false));
 
     // The exact protected boundary applies to device authority as well as the
-    // bitmap. A separately reserved GOP page just after the three-page arena
-    // must not be mistaken for an old fixed 16 MiB allocation.
+    // bitmap.
     var adjacent_info = info;
     adjacent_info.paging.framebuffer_base = arenas.transition_base + arenas.transitionBytes();
     adjacent_info.paging.framebuffer_bytes = TEST_PAGE_SIZE;
