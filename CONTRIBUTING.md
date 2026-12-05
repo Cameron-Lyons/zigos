@@ -13,7 +13,8 @@ Use the pinned toolchain and repo entrypoints:
   cooperative worker assembly. Apple Silicon hosts need Rosetta to run them;
   `-Dhost-test-target=<triple>` selects another hosted x86-64 target.
   macOS test binaries receive Zig's ad-hoc signature with an empty entitlement
-  dictionary, preventing an observed startup stall with unsigned executables.
+  dictionary. That signature prevents an observed startup stall with unsigned
+  executables.
 - `zlint` and `actionlint` are optional for local focused runs, but CI requires
   both through `ZIGOS_REQUIRE_ZLINT=1` and `ZIGOS_REQUIRE_ACTIONLINT=1`.
 - EFI ISO generation normalizes FAT identity and all media timestamps in UTC.
@@ -22,15 +23,17 @@ Use the pinned toolchain and repo entrypoints:
   for all media dates. Pass any `SOURCE_DATE_EPOCH` value explicitly through
   this option so epoch changes invalidate Zig's cached build configuration.
   Keep the same epoch for both builds when checking reproducibility.
-- Every published kernel is the exact ELF embedded in its EFI payload: one
-  whole-kernel LTO link with static symbols retained and debug sections removed.
+- Every published kernel is the exact ELF embedded in its EFI payload. One
+  whole-kernel LTO link builds it with static symbols retained and debug
+  sections removed.
   `zig build kernel-debug` adds a second link with full source-line and type
   information under `zig-out/kernel-debug/`; use those files with
   `llvm-addr2line` when diagnosing kernel return addresses.
-- Host tests and build checkers default to Debug whatever `-Doptimize` selects
-  for the kernel, keeping runtime safety checks; `-Dtest-optimize` overrides it.
+- Host tests and build checkers default to Debug regardless of `-Doptimize` for
+  the kernel so runtime safety checks stay enabled. `-Dtest-optimize` overrides
+  this setting.
 
-## Verification Matrix
+## Verification matrix
 
 | Command | Use it when |
 | --- | --- |
@@ -50,7 +53,7 @@ Use the pinned toolchain and repo entrypoints:
 | `zig build kernel-benchmark` | You need the benchmark kernel profile. |
 | `zig build host-tests` | You need host coverage; this includes the root host suite, userspace runtime tests, native host-tool tests, authenticated release-tool fixtures, and test-root reachability. |
 | `zig build -Doptimize=fast arch-probes` | You touched architecture entry, SMP, xstate or cache policy and need every isolated QEMU architecture probe: native crypto, upper-half entry, positive Mapping xstate, AP cache rejection and SMP cache match. |
-| `zig build -Doptimize=fast native-crypto-check` | Execute AVX2 arithmetic, hardware AES, SHA-256, GHASH and storage XXH64 known answers plus firmware floating-point control reset and 128 x87/XMM/YMM owner roundtrips in QEMU. Requires exact ordered evidence for every primitive. This isolated standard-XSAVE proof runs on TCG; production XSAVES, PKRU, FRED and physical preemption still require their own hardware evidence. |
+| `zig build -Doptimize=fast native-crypto-check` | Execute AVX2 arithmetic, hardware AES, SHA-256, GHASH and storage XXH64 known answers plus firmware floating-point control reset and 128 x87/XMM/YMM owner roundtrips in QEMU. Requires exact ordered evidence for every check. This isolated standard-XSAVE proof runs on TCG; production XSAVES, PKRU, FRED and physical preemption still require their own hardware evidence. |
 | `zig build host-tool-tests` | You changed native file/media, QEMU process/log/peer relay, release, or hardware utilities. |
 | `zig build release-tool-fixture-test` | You changed release generation/publication or signer arguments and need the real independent verifier with disposable fixture keys. |
 | `zig build tool -- COMMAND [ARGUMENTS]` | Run one of the native utilities; use `--help` to list commands. |
@@ -75,14 +78,14 @@ Use the pinned toolchain and repo entrypoints:
 | `zig build response-preflight-benchmark` | Compare repeated and single declared-span response validation over one, four, or eight memory regions and a terminal stack. Uses the hosted native x86-64 floor; physical page preparation is excluded equally. Checks statuses and checksums in seven alternating-order samples. |
 | `zig build text-scanout-benchmark` | Measure host text rasterization, single-cell edits, and Unicode pool reordering with framebuffer damage counters. Uses `fast` and reports the median of five samples. |
 | `zig build id-index-benchmark` | Measure ID hits, misses, generation reuse, empty-table lookups after deletion, and steady churn. Reports table bytes and the median of five `fast` samples. |
-| `zig build endpoint-readiness-benchmark` | Compare owner scans and maintained readiness counts for 1–63 endpoints, including send/drain accounting. Checks results in the same `fast` build. |
+| `zig build endpoint-readiness-benchmark` | Compare owner scans and maintained readiness counts for 1 to 63 endpoints, including send/drain accounting. Checks results in the same `fast` build. |
 | `zig build text-layout-benchmark` | Compare repeated layout, one-pass visible windows, and iterator-based vertical navigation for ASCII and Unicode documents. Checks exact rows, caret offsets, wrap affinity, and preferred columns before timing. |
 | `zig build workspace-index-benchmark` | Measure path/object hits, empty misses after churn, and steady directory mutation using 192 path and 96 object buckets. Checks lookup results and replacement consistency. |
 | `zig build object-chunks-benchmark` | Compare scratch preparation for complete immutable hashes, then prefix scans and positioned cursors for forward, reverse, and retransmitted object ranges. Checks exact digests and reconstructed bytes; reports alternating hash samples and cursor page visits. |
 | `zig build surface-text-benchmark` | Compare repeated and combined canonical text validation for 512-byte ASCII and Unicode documents, with collapsed and selected cursors. Checks acceptance parity. |
 | `zig build scheduler-wake-benchmark` | Measure coalesced and reactivated wakes for one task and a full native task table. Checks queue, incarnation, budget, deadline, and wake accounting; reports the median of nine `fast` samples. Targets hosted x86-64; Apple Silicon needs Rosetta. |
 
-## Build And Cleanup Commands
+## Build and cleanup commands
 
 | Command | Use it when |
 | --- | --- |
@@ -109,7 +112,7 @@ Keep the spec contract intact:
 - Keep `first_hardware_target` pinned to one real machine until it is boringly reliable. The current target is `asus-nuc15crsu7`; QEMU can be preflight evidence, but production readiness requires a real hardware proof bundle checked by `zig build tool -- check-nuc15crsu7-hardware-proof build/hardware-proofs/<fresh-name>`.
 - Prepare the NUC proof bundle with `zig build tool -- prepare-nuc15crsu7-hardware-proof --build --nonce <fresh-64-hex> --output build/hardware-proofs/<fresh-name>` after provisioning the authenticated release signer, root, policy, sequence, expiry, rollback state, and independently pinned verifier. The output must be a fresh empty direct child of `build/hardware-proofs`; acceptance requires two single-boot logs, individually hashed cycle evidence, a canonical capture statement, two role quote/signature pairs, an independently pinned hardware verifier and nonce, and an independently pinned release verifier, root, and persistent state path.
 - Keep the secure-by-design release gate in `spec/production_readiness.json` complete, release-blocking, and backed by `zig build release-security-check`. Updates that touch parsing, boot, storage, sync, kernel/user ABI, drivers, diagnostics, crypto, or release tooling should consider fuzzing, fault injection, reproducible builds, DSSE SBOM/provenance, hardware-backed TPM/secure-enclave/HSM/KMS release keys, rotation/revocation, `zigos-verify-release` customer verifier coverage, artifact measurements, threat-model tests, memory-safety audits, crash dump redaction, and the disclosure process in `SECURITY.md`.
-- `tools/check_production_readiness.zig` pins source text only for bans on retired legacy surfaces (`RETIRED_SOURCES`, `RETIRED_PATHS`), a short list of security controls and their required order (`SECURITY_CONTROLS`; moving one into another file means retargeting its entry), the benchmark-environment gate (`tools/host/qemu.zig`, `tools/check_kernel_benchmarks.zig`, the KVM benchmark job in `.github/workflows/ci.yml` and `benchmarks/kernel-baseline.txt`), the native scheduler loop in `src/kernel/boot/profiles/zigos_native.zig`, and the model-only marker on `syntheticUserspaceImage(` calls in critical launch paths. It also enforces kernel TCB imports, production boot flags and manifest anchors. Express any other invariant as a test or comptime assertion next to the code it protects instead of pinning source text in the checker.
+- `tools/check_production_readiness.zig` pins source text for a small set of invariants: bans on retired legacy code (`RETIRED_SOURCES`, `RETIRED_PATHS`), required security controls and their order (`SECURITY_CONTROLS`; moving one into another file means retargeting its entry), the benchmark-environment gate (`tools/host/qemu.zig`, `tools/check_kernel_benchmarks.zig`, the KVM benchmark job in `.github/workflows/ci.yml`, and `benchmarks/kernel-baseline.txt`), the native scheduler loop in `src/kernel/boot/profiles/zigos_native.zig`, and the model-only marker on `syntheticUserspaceImage(` calls in critical launch paths. It also enforces kernel TCB imports, production boot flags, and manifest anchors. Express any other invariant as a test or comptime assertion next to the code it protects instead of pinning source text in the checker.
 - Keep requirement ids stable when editing manifest prose or mappings so coverage references do not churn.
 - If you add, rename, or split spec tests, keep the test names and coverage references aligned.
 - Prefer expanding tests and coverage before changing requirement anchors or architecture claims.

@@ -245,7 +245,7 @@ test "TPM quote verifies the enrolled key challenge PCR selection and signed met
     changed.identity.qualified_name[2] ^= 1;
     try std.testing.expectError(error.QuoteMismatch, verify(f.evidence.slice(), &changed.identity, &f.nonce, &f.pcr));
     try std.testing.expectError(error.InvalidChallenge, verify(f.evidence.slice(), &f.identity, &(@as(Digest, @splat(0))), &f.pcr));
-    // The enrolled public key, not just its claimed Name, is authoritative.
+    // The enrolled public key is authoritative rather than its claimed Name alone.
     const other = (try Ecdsa.KeyPair.generateDeterministic(@splat(0x71))).public_key.toUncompressedSec1();
     changed.identity = f.identity;
     @memcpy(changed.identity.public[22..54], other[1..33]);

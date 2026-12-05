@@ -167,7 +167,7 @@ pub inline fn parseDmarInto(table: []const u8, out: *Summary) Error!void {
 
 /// Accept an explicitly scoped, single segment-zero unit only when every DMA
 /// requester is an exact single-hop PCI endpoint in its firmware scope. Bridge
-/// scopes need topology resolution and are deliberately not inferred here.
+/// scopes need topology resolution and this parser does not infer them.
 /// A rejected requester leaves the caller's summary unchanged.
 pub inline fn scopedEnforcementSummaryInto(table: []const u8, requesters: []const u16, out: *Summary) ScopedError!void {
     return parseValidatedDmarInto(table, requesters, out);

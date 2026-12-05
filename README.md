@@ -2,9 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Zigos is a native-only operating system prototype written in Zig, currently
-focused on proving one narrow daily-driver slice for notes and documents before
-trying to become a general desktop OS. The current tree builds a freestanding
+Zigos is a native-only operating system prototype written in Zig. Work focuses
+on proving one narrow daily-driver slice for notes and documents before
+broadening into a general desktop OS. The current tree builds a freestanding
 x86-64 kernel, embeds a catalog of ELF64 native userspace service and component
 images, boots under QEMU with a dedicated native storage image, and verifies
 capability, service, storage, recovery, and production readiness behavior
@@ -15,7 +15,7 @@ VFS-rooted userland. The platform model is capability-first, task-scoped,
 service-driven, and based on signed typed components with explicit capability
 requests.
 
-## Current State
+## Current state
 
 The kernel now links at `0xffffffff82000000` while retaining a physical load
 address of 32 MiB. Three load segments preserve contiguous RX text, RO immutable
@@ -34,7 +34,7 @@ deliberately set AC flag through the kernel user-access helper. It runs the
 actual kernel paging and heap code, checks final image/alias W^X and stack
 guards, and switches into and reclaims a task root with inherited upper-half
 mappings. The 192 MiB fixture records two 31-page EFI arena allocations and
-31 final table pages, reducing initial table storage to 248 KiB and retaining
+31 final table pages. That cuts initial table storage to 248 KiB and retains
 124 KiB after retirement. A 128 MiB attempt still fails EFI heap reservation
 before arena allocation. Immediately after the final CR3 check, it verifies exact boot-arena
 reclamation accounting, rejects allocation inside the live table prefix,
@@ -61,7 +61,7 @@ syscall opcode/trap entry and accelerator DMA completion need separate validatio
 A resident private-root fixture warms actual read-only translations and prepares
 two COW pages with one context barrier before a hardware store. A later-page
 rejection still finishes one barrier for earlier promotions before returning;
-unchanged retries send none, and the single-page promotion primitive remains
+unchanged retries send none, and single-page promotion remains
 immediate. Its synchronous remote callback observes publication and untouched
 payloads before AP startup; it does not execute a remote user-context shootdown
 or PCID/INVPCID instructions.
@@ -96,11 +96,11 @@ The BSP verifies that interrupt return leaves each execution running and its
 resources pinned. In reverse CPU order, each AP switches to
 the kernel root, clears its continuation and acknowledges its exact lease. BSP
 collection then retires only that task's resources and root through the actual
-Runtime callbacks, preserving every pending neighbor and exact frame accounting.
+Runtime callbacks while preserving every pending neighbor and exact frame accounting.
 This phase leaves native-entry modes disabled and does not run AP user processes.
 The same Runtime then issues a second wave of fifteen leases. Each AP switches
 to its verified kernel root before publishing a fixed syscall envelope and
-nudging the BSP. The BSP first stages each ABI 23 endpoint send: a 64-byte scalar
+nudging the BSP. The BSP first stages each ABI 23 endpoint send with a 64-byte scalar
 wire request and up to 88 payload bytes, each crossing actual private pages.
 One stable BSP copy session resolves each request through its lease's exact CPU,
 Scheduler and Runtime registration. All sixteen real Executor arenas deliberately
@@ -192,13 +192,13 @@ before state instructions, then rechecks unchanged CR4 and the exact mask after
 return. The actual common kernel ISR saves and restores standard xstate, calls
 the real ISR dispatcher and validates the upper-half return before `IRETQ`. A no-IPI
 baseline distinguishes helper usage from interrupt depth. The measured helper
-and interrupt peaks are 1,032 and 2,224 bytes, leaving 34,576 untouched bytes
+and interrupt peaks are 1,032 and 2,224 bytes. That leaves 34,576 untouched bytes
 below the deepest write. Guard absence, complete neighboring paint, the upper
 64 bytes and lower canary remain checked. The BSP restores the complete saved
 16-byte IDT entry only after the AP's acquired CLI return witness; the owner then
 uses the actual ISR prompt for queued dispatch after interrupt return. Its
 receipt still cannot release the root before independent static completion.
-The harness phase proves manual CPL0 RSP use and the production standard-state
+This probe phase proves manual CPL0 RSP use and the production standard-state
 kernel return path. It does not prove TSS RSP0, IST/FRED stack selection, CPL3,
 compacted user-state handling, native AP entry or deadline interrupt delivery.
 The probe then retires the temporary low leaf. Every ordinary
@@ -221,7 +221,7 @@ It preserves adjacent mappings or absence and verifies two more IPI returns
 on every AP. Hosted regressions cover retirement of former WB direct aliases;
 this sparse guest does not exercise that transition. The reserved physical
 gaps are never accessed as invented devices.
-The harness requires thirty-seven ordered markers. Production AP admission, XSAVES,
+The probe runner requires thirty-seven ordered markers. Production AP admission, XSAVES,
 FRED/native interrupt entry and enabled LASS require separate evidence.
 This guest exercises global invalidation through PGE toggling with PCIDE off;
 the production INVPCID type 2 path has compile coverage and needs runtime evidence.
@@ -246,7 +246,7 @@ reason-five rejection and permanent CLI/HLT park. The high callback publishes
 an entry sentinel before diagnostics; the BSP independently observes it and
 fails on entry. The uncorrupted control must reach that real callback. These
 192 MiB, two-core fixtures retain the page, stack and root through emulator
-termination. Their harness rejects missing, duplicate, reordered and foreign
+termination. Their checker rejects missing, duplicate, reordered and foreign
 proof records, concurrent failure, unexpected high entry and online publication.
 These proofs cover the enabled exact-match path and three bounded malformed
 inputs. Physical-target validation, enabled mismatches, other malformed policies
@@ -321,7 +321,7 @@ The native CPU/crypto probe remains a separate isolated image. Its low entry
 uses inherited firmware leaves; strict ELF permission admission does not prove
 W^X on those executed low leaves. The high-half guest checks effective image
 and direct-alias W^X in the final production root. Full kernel and
-physical-target boot evidence are still required: local TCG lacks XSAVES, and
+physical-target boot evidence are still required. Local TCG lacks XSAVES, and
 the first-target readiness track remains blocked on real hardware validation.
 
 - `build.zig` exposes native kernel, userspace image, QEMU run, smoke,
@@ -384,7 +384,7 @@ the first-target readiness track remains blocked on real hardware validation.
   signing seed. Each new save checks current signing policy, lease expiry,
   revocation, service ownership, and key binding before publishing a version.
   The vault signs bounded canonical metadata without exporting its key.
-  A hardware wait cannot preserve stale document authority: the backend checks
+  A hardware wait cannot preserve stale document authority. The backend checks
   current time, live tasks, held grants and scoped access again before mutation
   and after checkpoint completion. Changed workspace pointers or object heads
   reject the save. Backpressured saved receipts and read data are checked again
@@ -394,10 +394,10 @@ the first-target readiness track remains blocked on real hardware validation.
   identity owner now runs document operations on a lazy guarded worker under
   the shared TPM lease. Authentication, assertions and document work hold one
   exact session operation token through provider cleanup. Lock retires idle
-  channels and cancels active work immediately, retaining borrowed buffers
+  channels, cancels active work immediately, and retains borrowed buffers
   until completion. Worker readiness and future wakes join the native loop;
   detach and owner teardown drain work before releasing its backing. After
-  sign-in, Ctrl+N creates a note and Ctrl+O browses the owner’s Notes workspace.
+  sign-in, Ctrl+N creates a note and Ctrl+O browses the owner's Notes workspace.
   Native review displays the complete path and grants one measured Notes
   process read/edit access to that document until lock or session timeout.
   New documents reach durable storage before activation; a failed checkpoint
@@ -528,7 +528,7 @@ the first-target readiness track remains blocked on real hardware validation.
   placeholders. A TPM adapter wraps fresh data keys and protects up to 96 bytes
   per secret with XChaCha20-Poly1305, binding owner, label, and export policy.
   Hardware-backed secrets remain encrypted in the store, including exportable
-  ones. The vault can also generate nonexportable Ed25519 keys: the TPM adapter
+  ones. The vault can also generate nonexportable Ed25519 keys. The TPM adapter
   obtains each seed from the kernel CSPRNG, seals it, and erases it before returning
   ciphertext. Policy denial, unavailable generation, and provider failures publish
   no secret; an audit failure rolls back the unpublished record. Immutable provider
@@ -556,10 +556,10 @@ the first-target readiness track remains blocked on real hardware validation.
   bind the current boot ID and a fresh service-owned session nonce; locking or
   restarting the verifier invalidates old proofs even when relative clocks reset.
   Proofs carry only the fixed Ed25519 signature and use the enrolled device key
-  for verification, keeping existing request-size limits intact. A trusted
+  for verification. Existing request-size limits stay unchanged. A trusted
   authenticator can issue proofs through a private sealed device-key lease;
   software-seed issuance is restricted to verification builds. A TPM PIN capsule
-  now seals a random 256-bit vault authorization under a 6–32 digit PIN. Its
+  now seals a random 256-bit vault authorization under a 6 to 32 digit PIN. Its
   domain-separated authorization binds the owner, device, and random salt; the
   capsule stores no software PIN verifier. Unlock requires an independently
   trusted capsule digest and checks its enrolled TPM parent Name before sending
@@ -570,7 +570,7 @@ the first-target readiness track remains blocked on real hardware validation.
   The recovery administrator has a separate 24-hour retry interval. Ordinary PIN
   attempts never reset these limits. QEMU verifies lockout across a VM/TPM restart,
   explicit administrator recovery, and a lost authorization-change response.
-  The primitive requires trusted enrollment and separately retained administrator
+  This PIN capsule requires trusted enrollment and separately retained administrator
   authorization; it does not supply the first-user UI or an input trust path.
   A canonical public enrollment record now binds the owner, device, PIN capsule,
   persistent parent, catalog, NV index and key IDs under an independent digest.
@@ -591,8 +591,8 @@ the first-target readiness track remains blocked on real hardware validation.
   catalog and canonical recovery bundle. The caller must retain the bundle pin
   and random recovery key independently before committing. Commit verifies both
   objects and crosses one durable storage barrier before changing permanent TPM
-  state. A salted audit session authenticates hierarchy flags, allowing explicit
-  retries to select the retained new authorization after a lost successful reply
+  state. A salted audit session authenticates hierarchy flags so explicit
+  retries select the retained new authorization after a lost successful reply
   without probing with an old value. Parent identity and initial NV commitment
   remain pinned; setup neither clears the TPM nor evicts existing parents.
   Native setup now confirms the PIN twice, prepares on a guarded cooperative
@@ -658,7 +658,7 @@ the first-target readiness track remains blocked on real hardware validation.
   Approval requires successful complete scanout and separate released gestures;
   lock, timeout, input interruption and process replacement discard the decision.
   The native origin owner must still authenticate the website before requesting
-  consent: signed application provenance does not prove website ownership.
+  consent. Signed application provenance does not prove website ownership.
   Authenticated-origin acquisition, credential registration and recovery IPC,
   and physical-hardware validation remain open.
   Deadline and calibrated QEMU timer modes both derive ticks from elapsed TSC
@@ -858,7 +858,7 @@ the first-target readiness track remains blocked on real hardware validation.
   table capacity, including reentrant termination during callbacks, stale and
   cross-owner execution tickets, and cancellation racing actual owner startup.
 - Diagnostic ledger format v4 writes its header once and reconstructs sequence
-  numbers from retained events, avoiding a second immutable version per append.
+  numbers from retained events instead of writing a second immutable version per append.
   Older diagnostic ledger formats are rejected.
 - The storage pool provides 640 payload chunk slots for its 640-blob limit,
   with payload bytes allocated on demand. Failed writes release newly allocated
@@ -868,7 +868,7 @@ the first-target readiness track remains blocked on real hardware validation.
   generation, including replacement of all 96 paths. Validation and allocation
   precede publication. Replacement retains snapshot history; insufficient history
   capacity rejects the change without moving any path. With no retained snapshot,
-  it can compact the 192-entry mutation log to the new directory, preserving
+  it can compact the 192-entry mutation log to the new directory. That preserves
   capacity for later ordinary transactions without enlarging resident tables.
   Volume operations retain exclusive replay and checkpoint scratch across
   device waits. Checkpoints serialize object, version, workspace, and root data
@@ -919,7 +919,7 @@ the first-target readiness track remains blocked on real hardware validation.
   matching approval and import retries do not write again, and old channels retire
   when the graph changes. The root certificate binds the exact predecessor consent
   and successor proof. After durable import, retirement removes every old lease
-  and the current sealed record, preserving a slot generation in catalog v5.
+  and the current sealed record and preserves a slot generation in catalog v5.
   Reused slots receive new IDs; catalog signers, credential keys, owner roots and
   active device keys remain protected. Host tests cover 20 rotations, exhausted
   generations and failures at both storage barriers without raising memory ceilings.
@@ -931,7 +931,7 @@ the first-target readiness track remains blocked on real hardware validation.
   The two-node gate uses modern VirtIO PCI networking with bounded 32-entry
   queues, separate DMA permissions, VT-d isolation and remapped MSI-X.
   Both guests must transmit and receive encrypted native frames and observe
-  hardware interrupts; the harness saves wire captures beside the serial logs.
+  hardware interrupts; the test runner saves wire captures beside the serial logs.
   Physical I225-LM evidence and complete cross-node object replication remain
   separate release requirements.
   Native sync ABI v4 uses XChaCha20-Poly1305 with fresh random session keys
@@ -956,9 +956,9 @@ the first-target readiness track remains blocked on real hardware validation.
   authority/DMA/port access is rejected after a process-generation change, a
   replacement storage session rebinds with a new DMA domain, and storage I/O
   works after restart.
-- `spec/coverage.json` currently records 59 required requirements and marks all
+- `spec/coverage.json` records 59 required requirements and marks all
   59 as `enforced`.
-- `spec/production_readiness.json` currently pins one first hardware target
+- `spec/production_readiness.json` pins one first hardware target
   (`asus-nuc15crsu7`) and tracks nine production-readiness workstreams: one
   `prod_ready` track, three `prod_candidate` tracks, four `prototype` tracks,
   and one blocked real hardware track.
@@ -967,7 +967,7 @@ the first-target readiness track remains blocked on real hardware validation.
   in-toto/SLSA provenance is generated through a hardware-backed
   TPM/secure-enclave/HSM/KMS signing command. Customers obtain
   `zigos-verify-release` and its SHA-256 pin independently of the release;
-  the host verifier is deliberately not one of the signed OS targets or a
+  the host verifier is not one of the signed OS targets or a
   trust bootstrap for itself. It checks signatures, revocation, subjects,
   reproducible digests, measurements, and post-quantum rollout policy.
   Measured policy roots cover boot service, device, and policy authority while
@@ -997,7 +997,7 @@ network, USB, GPU/display, media/print, input, and compositor-facing device
 policy live as restartable userspace driver/service claims behind IOMMU DMA
 domains, brokered DMA buffers, explicit capabilities, endpoints, shared memory
 objects, device broker calls, component ports, and operation descriptors rather
-than a POSIX syscall table or monolithic kernel-driver surface.
+than a POSIX syscall table or monolithic kernel-driver layer.
 
 The native layer is organized around services. Session bootstrap constructs the
 service graph, binds bootstrap capabilities, starts supervised userspace
@@ -1007,7 +1007,6 @@ notification, indexing, and media/print behavior live as native services under
 `src/native/`. Userspace code under `src/userspace/` provides the
 freestanding runtime and entry points for those embedded service images.
 
-Verification is part of the architecture rather than a separate afterthought.
 Host tests exercise native logic without QEMU, spec tests tie behavior back to
 machine-readable requirement coverage, and QEMU proof profiles validate boot,
 smoke, recovery, storage durability, driver restart, and benchmark paths against
@@ -1057,12 +1056,12 @@ collection. Runtime reset/restore, Session reset and Executor domain/binding
 teardown reject outstanding channels, including collecting callbacks. The
 privileged CPU 1 queue proof exercises those holds and once-only reclamation
 without admitting native AP user entry. An owner-local prompt uses one byte
-of existing channel padding, preserving the 1,024-byte pool. Production queued
+of existing channel padding and keeps the pool at 1,024 bytes. Production queued
 runs require that hint after interrupt return; the old isolated polled route
 remains a separate proof. The cold stack ownership milestone measures 3,611 ReleaseFast resident
-symbols under the 3,612 ceiling, retaining one symbol of headroom. Its five
+symbols under the 3,612 ceiling, one symbol below the limit. Its five
 additional named functions add one 4 KiB rounded text/load page over the
-preceding doorbell milestone: production file and memory loads are 6,377,472
+preceding doorbell milestone. Production file and memory loads are 6,377,472
 and 7,294,976 bytes. Anonymous symbols, read-only data, writable data and BSS
 remain unchanged. Verification workloads remain
 excluded from the production role.
@@ -1115,7 +1114,7 @@ FRED uses the architectural eight-qword frame, preserves every general register
 and augmented return field, and publishes handler edits back before ERETS or
 ERETU. Entry geometry, STAR selectors, GS ownership, 64-byte stack alignment,
 and AP initialization match that path; double faults retain the existing guarded
-emergency stack. Stack rebinding is a cold owner transaction: saved IF is masked,
+emergency stack. Stack rebinding is a cold owner transaction. Saved IF is masked,
 the exact selected loaded GDTR/TR and busy TSS, GS owner, dormant continuation
 and high aligned top are admitted before any write. READY clears before TSS and
 normal FRED levels 0, 1 and 2 change; the retained emergency level 3 and all
@@ -1152,7 +1151,7 @@ network hardware cannot opt into a model implicitly. The fixed emulator clock
 and software controls require the complete explicit QEMU request. Actual feature
 flags still control privileged enablement, and every mode requires XSAVE/XSAVES.
 The service loop drains one atomic pending-work latch and rechecks it before idle.
-Idle checks use the dispatcher's eligibility rules: policy-delayed work remains
+Idle checks use the dispatcher's eligibility rules. Policy-delayed work remains
 queued while the CPU sleeps, and runnable work can pass a delayed queue head.
 Service deadlines still arm a wake timer even when no task can run yet.
 Outstanding I225 and VirtIO transmits contribute their earliest watchdog
@@ -1161,7 +1160,7 @@ interrupt. Completed transmits are pending work; draining them cancels or advanc
 the deadline, and contained or inactive controllers contribute no wake.
 Coalesced wakeups preserve the earliest queued deadline, so repeated events cannot
 postpone background or batch work indefinitely. Aging uses the shared 100 Hz
-timer frequency: emergency, foreground, media, background, and batch targets are
+timer frequency. Emergency, foreground, media, background, and batch targets are
 10, 50, 200, 500, and 1000 ms. Accounting charges stay separate from elapsed
 time, and requeue slack is one actual two-tick quantum. New registrations age
 from the current clock. Hosted load regressions advance by that quantum and
@@ -1205,7 +1204,7 @@ that owned page without recopying over task changes. Read-only zero mappings and
 hardware protection faults retain their access restrictions.
 The 2 MiB image-page path requests physically aligned runs independently of the
 ordinary frame cursor. Fragmentation that leaves only unaligned runs falls back
-to 4 KiB leaves, preserving the mapping without encoding an invalid huge page.
+to 4 KiB leaves instead of encoding an invalid huge page.
 Single-page allocation keeps per-CPU reuse local while backing memory remains
 available, then borrows cached pages from other CPUs under pressure. Reclaiming
 cached high-memory pages restores the high-zone availability hint before a
@@ -1238,7 +1237,7 @@ Backend saves reuse the root and last log sector they committed while no other
 write or attachment reached the device, so an unbatched checkpoint reads
 nothing and writes the appended log as whole sectors in one transfer.
 Object hashing and blob replay initialize each live chunk reference and Merkle
-node before use, avoiding redundant clears of their local scratch arrays.
+node before use instead of clearing their local scratch arrays first.
 Stored record tails retain canonical zeros; content addresses and signatures
 retain their exact bytes.
 The fixed object and workspace tables are the storage capacity limits; saves
@@ -1250,7 +1249,7 @@ so repeated directory edits leave no tombstones. Object sync positions a
 verified chunk cursor at each transport range rather than visiting every
 preceding payload page; version and manifest validation still precede access.
 Workspace commits and snapshot replay apply each generation's deletions before
-additions, allowing a full directory to replace paths in any lexical order.
+additions so a full directory can replace paths in any lexical order.
 Restore records its delta against stable entries and publishes the prepared
 target in one copy. Matched Zig 0.17 `fast` host measurements of a 64-entry
 signed-package restore with its normal mutation history reduced the median from
@@ -1293,8 +1292,8 @@ microbenchmarks supplement the QEMU kernel benchmarks and hardware proof runs.
 
 New owned user pages and page-table children finish initialization before their
 present entries are published with release stores. A backed COW fault copies
-the complete source page directly into its private frame, avoiding a redundant
-4 KiB clear and later page-table lookup. Repeated faults preserve task edits.
+the complete source page directly into its private frame without a redundant
+4 KiB clear or a second page-table lookup. Repeated faults preserve task edits.
 Range mapping preflights every destination before allocating pages, then relies
 on the initializer's private-hierarchy and absent-leaf checks without repeating
 the slot walk. Huge-page fallback and allocation-failure behavior remain covered.
@@ -1302,9 +1301,9 @@ Supervisor write preparation batches existing private COW permission changes
 into one acknowledged local/remote context barrier, including when a later page
 fails validation or allocation. Single-page fault promotion remains immediate.
 Preparation requires BSP ownership with interrupts disabled and checks allocated
-private parent tables and the complete owned leaf extent. Malformed or retired
-backing is rejected separately from a genuinely absent page, preventing fallback
-into the mapper; existing parent permissions are never widened. The frame checks
+private parent tables and the complete owned leaf extent. Preparation rejects
+malformed or retired backing separately from an absent page so it does not fall
+back to the mapper, and it never widens existing parent permissions. The frame checks
 add allocator-lock work. Preparation checks each admitted huge extent once and
 advances to its verified boundary. Tests and the guest establish barrier counts
 and ordering; overall preparation latency still needs hardware measurement.
@@ -1332,13 +1331,13 @@ whole-arena reuse after all pages have entered magazines. Host regressions cover
 every cached size class, remote CPU caches, full span-table pressure, and
 concurrent cached reuse while another CPU requests large spans.
 
-## Design Decisions
+## Design decisions
 
 - Native-only userspace is the platform model. Apps are signed typed components
   with explicit interfaces and capability requests, not compatibility-wrapped
   foreign binaries.
 - The product path starts with one daily-driver Notes/docs slice. Storage, sync,
-  sharing, recovery, updates, and package install must become excellent there
+  sharing, recovery, updates, and package install must work reliably there
   before Zigos broadens into a general desktop environment.
 - Capabilities are the unit of authority. Tasks receive scoped capabilities and
   communicate through typed endpoints, component ports, shared memory, and
@@ -1370,8 +1369,8 @@ concurrent cached reuse while another CPU requests large spans.
   Power-of-two capacities preserve FIFO order across sequence-counter rollover;
   malformed geometry, impossible queue depths, and invalid record lengths are
   rejected before access. Receive validates and copies one snapshot before
-  releasing the slot, preserving messages and moved capabilities on short
-  outputs. Ring replacement rejects overlapping live storage. The host
+  releasing the slot, so short outputs leave messages and moved capabilities
+  intact. Ring replacement rejects overlapping live storage. The host
   `ipc-ring-benchmark` target compares this receive path with separate peek/pop
   calls and measures full-queue backpressure.
   Response preflight validates the complete declared output span once, then
@@ -1467,7 +1466,7 @@ concurrent cached reuse while another CPU requests large spans.
   sync an object with a principal, call a named service, or publish a declared
   event type; raw sockets and packet I/O stay behind privileged driver and
   service boundaries.
-- Userspace drivers are the rule, not the exception. Kernel-side device code is
+- Drivers run in userspace by default. Kernel-side device code is
   limited to discovery, fail-closed bootstrap shims, and broker hooks; storage,
   network, USB, GPU/display, media/print, input, and compositor-facing policy
   must bind through signed restartable userspace services with explicit device
@@ -1479,13 +1478,13 @@ concurrent cached reuse while another CPU requests large spans.
 - Userspace artifacts are build-time inputs to the kernel profile. The generated
   image archive and artifact manifest make boot contents explicit, measurable,
   and testable.
-- Storage and update behavior prefer proofable recovery paths. The native store,
-  checkpoint logic, rollback-slot checks, and QEMU durability tests are designed
-  to make interrupted boots and bad roots visible in automation.
+- Storage and update paths expose recovery failures in automated tests. The
+  native store, checkpoint logic, rollback-slot checks, and QEMU durability
+  tests make interrupted boots and bad roots observable in automation.
 - Platform policy is data-driven where possible. Coverage and production
   readiness manifests record requirement evidence and track the gap between
   prototype enforcement and production confidence.
-- The build graph is the public workflow surface. `build.zig` and the native
+- The build graph defines the public workflow. `build.zig` and the native
   Zig utilities expose repeatable local and CI entrypoints instead of relying on
   ad hoc commands.
 
@@ -1525,8 +1524,8 @@ Use the pinned toolchain and repo entrypoints:
   ownership-indeterminate queues are contained. The I/O completion queue enables
   single-message vector-zero interrupts; after x2APIC and VT-d initialization,
   the controller receives an exact-requester remapped MSI route on vector 66.
-  A native storage worker yields while its completion is pending, allowing
-  input, network, and other ready work to run. One try-only operation lease
+  A native storage worker yields while its completion is pending so
+  input, network, and other ready work can run. One try-only operation lease
   retains the queue, bounce buffers, and PRP lists through completion or fault
   containment. Cancellation and revoked live task, capability, or broker
   authority stop refill and drain accepted commands before release. Admission
@@ -1698,7 +1697,7 @@ Use the same value for both builds when checking reproducibility.
 The build accepts only the `x86_64-freestanding-none` target; 32-bit kernels and
 userspace images are not compatibility outputs.
 All generated optical media are UEFI-only and are rejected unless they contain a
-bootable x86-64 EFI El Torito image. The QEMU harness uses OVMF pflash firmware
+bootable x86-64 EFI El Torito image. The QEMU runner uses OVMF pflash firmware
 and exposes boot media through virtio-SCSI instead of a legacy disk controller;
 legacy BIOS boot is not a supported execution path.
 Each native EFI executable embeds its kernel ELF and command line. The loader
@@ -1720,8 +1719,8 @@ and before firmware boot-services pages can be reclaimed; retained TPM bytes
 are read through checked supervisor aliases.
 Recovery and benchmark VMs share the default 256 MiB QEMU memory setting so
 firmware has room for the explicitly reserved heap.
-Firmware authentication is recorded separately: SecureBoot must be one and
-SetupMode must be zero; AuditMode, if present, must be zero. Missing required
+Firmware authentication is recorded separately. SecureBoot must be one,
+SetupMode must be zero, and AuditMode, if present, must be zero. Missing required
 state, malformed values, and read errors leave the boot unverified.
 Unsigned QEMU boots cannot claim an authenticated root or
 use it for runtime measured-state attestation. Runtime measurement snapshots and the embedded
@@ -1878,7 +1877,7 @@ zig build setup-deps -- --check
 zig build setup-deps -- --dry-run
 ```
 
-## Quick Start
+## Quick start
 
 ```sh
 # Confirm the pinned Zig version.
@@ -1898,7 +1897,7 @@ zig build run
 boot or package the system depend on the generated userspace archive from the
 registry before they consume the kernel artifact.
 
-## Build And Verification
+## Build and verification
 
 The most common local gate is:
 
@@ -1936,8 +1935,8 @@ or a debugger for type information.
 Optimized EFI images
 omit host-specific debugging metadata before packaging or signing.
 
-The full target matrix lives in `CONTRIBUTING.md`, which is the source of truth
-for when to use focused checks such as `host-tests`, `spec-tests`,
+The full target matrix lives in `CONTRIBUTING.md`, which documents
+when to use focused checks such as `host-tests`, `spec-tests`,
 `release-security-check`, QEMU proofs, and release gates.
 
 Optional QEMU gates can be added to `verify`:
@@ -1988,7 +1987,7 @@ phase uses the five root, state, and independently pinned verifier build
 options shown below plus the hardware-proof environment; it never regenerates
 or signs release artifacts.
 
-## Verification Model
+## Verification model
 
 Host-side native tests enter through `src/native_host_test.zig` and delegate to
 `src/tests/host/`. Spec-oriented tests enter through `src/zigos_spec_test.zig`
@@ -2073,7 +2072,7 @@ candidate command above always depends on it and cannot bypass it.
 
 From the start of candidate generation through final hardware sealing, the
 exact 17 target files and `build/release-security` inputs must be private,
-owner-controlled, and quiescent: no process outside the ceremony may replace
+owner-controlled, and quiescent. No process outside the ceremony may replace
 them while they are being hashed. Prefer read-only or immutable staging for
 those inputs. The fresh hardware-proof sibling remains writable for capture;
 it is not one of the verifier's 17 target paths. Verification does not claim
@@ -2102,7 +2101,7 @@ owner-controlled (for example, mode `0700`); an existing state file and adjacent
 lock file must also be owner-only. On macOS, all three must have no extended
 ACL. The verifier serializes the entire check-and-advance operation
 with an adjacent owner-only OS lock file. Back up both state and independently
-distributed checkpoints: deleting or replacing local state forgets observed
+distributed checkpoints. Deleting or replacing local state forgets observed
 history, while root `minimumPolicyVersion` and policy
 `minimumReleaseSequence` provide the first-use rollback floors. Use a separate
 protected state file for each independently pinned release channel.
@@ -2132,8 +2131,8 @@ fi
   --trust-state /absolute/persistent/zigos-release-state.json
 ```
 
-This hashes and executes the same private copy, avoiding a path replacement
-between pin verification and execution. The repository
+This script hashes and executes the same private copy so no path replacement
+can occur between pin verification and execution. The repository
 `zig build tool -- verify-release-bundle` wrapper automates that flow for maintainers,
 but it is not a signed OS target or trust bootstrap; customers must obtain the
 wrapper itself from a trusted, pinned source if they rely on it. The verifier
@@ -2192,9 +2191,9 @@ The remaining data and test helpers also use the native host utility:
   runs the bounded localhost relay used by the two-node proof.
 - `zig build host-tool-tests` runs its framing and live socket tests.
 
-## Repository Map
+## Repository map
 
-- `src/main.zig`: kernel entry/export surface and typed native syscall dispatch.
+- `src/main.zig`: kernel entry points and typed native syscall dispatch.
 - `src/arch/`: architecture-specific assembly, syscall entry glue, and linker
   scripts.
 - `src/boot/`: boot assembly, EFI loader and command lines used by kernel and
@@ -2216,7 +2215,7 @@ The remaining data and test helpers also use the native host utility:
 - `src/native/storage/`: object store, workspace/storage services, checkpoint
   logic, storage volume backend, file bridge, and IPC paths.
 - `src/native/sync/`: device graph, sync service, sync state, adapters, network
-  policy, and transport harnesses.
+  policy, and transport tests.
 - `src/native/policy/`: signed policy objects, manifest fixtures, mediation,
   permission review, and denial explanations.
 - `src/native/platform/`: measured boot, attestation, recovery, update health,
@@ -2225,7 +2224,7 @@ The remaining data and test helpers also use the native host utility:
   typed component ABI, notifications, indexing, and media/print service models.
 - `src/native/sdk/`: native app developer SDK with component ABI helpers,
   typed IDL/codegen, manifest linting, package signing, simulator APIs,
-  UI/accessibility primitives, permission review harnesses, object-store/sync
+  UI and accessibility helpers, permission review helpers, object-store and sync
   facades, and generated-image fixtures.
 - `src/native/demo/`: seeded scenario-world flows and demo bootstrap packages.
 - `src/userspace/`: freestanding service/component entry points, runtime, and

@@ -15,7 +15,7 @@ pub const DEFAULT_POLICY = tpm.DictionaryAttackPolicy{ .max_tries = 8, .recovery
 // disk-stored PIN verifier. The caller must configure persistent DA protection
 // and a strong, separately retained lockout authorization during enrollment.
 // The capsule digest MUST come from trusted enrollment, not from this capsule
-// or an unauthenticated disk header. This is a trusted-service primitive, not an
+// or an unauthenticated disk header. This is a trusted-service helper, not an
 // app request boundary or an authenticator UI. Callers erase their PIN buffers.
 pub const Capsule = struct {
     owner: principal.PrincipalId,

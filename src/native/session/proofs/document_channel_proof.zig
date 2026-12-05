@@ -548,7 +548,7 @@ fn awaitInputPresentation(manager: anytype, editor: EditorSession, expected: []c
 
 fn expectBatchedInputAndSourceRestart(manager: anytype, editor: EditorSession) !void {
     // All six new keys arrive in one HID report. Every event must reach the
-    // running editor, not just the first event with that report's identity.
+    // running editor, even when all six share that report's identity.
     try pressKeys(manager, editor, &.{ 0x04, 0x05, 0x06, 0x07, 0x08, 0x09 }, 0, undo_edited_text ++ "abcdef", 10, 10, true);
     // Restart the source's report clock while the same task retains its state.
     manager.inputRouterPtr().clearHardwareSource();

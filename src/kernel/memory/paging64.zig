@@ -627,7 +627,7 @@ pub fn allocGeneralFrame() ?frame_allocator.PhysicalAddress {
 }
 
 /// Every allocator-managed frame is effective-WB RAM with a direct alias, so
-/// DMA buffers come from the same pool: every DMA-capable driver programs
+/// DMA buffers come from the same pool. Every DMA-capable driver programs
 /// 64-bit bus addresses, and VT-d maps each window at its physical address.
 pub fn allocGeneralFrames(count: u32) ?FrameRun {
     acquireFrameLock();

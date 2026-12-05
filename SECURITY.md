@@ -1,11 +1,11 @@
-# Security Policy
+# Security policy
 
 Zigos treats secure-by-design readiness as a release gate. A public release is
 blocked unless the secure-by-design controls in
-`spec/production_readiness.json` are complete or an explicitly documented
-residual-risk exception is approved.
+`spec/production_readiness.json` are complete or maintainers approve a
+documented residual-risk exception.
 
-## Supported Scope
+## Supported scope
 
 This policy covers the Zigos kernel, boot profiles, native services, userspace
 runtime, build tooling, release artifacts, and repository-hosted scripts.
@@ -13,7 +13,7 @@ runtime, build tooling, release artifacts, and repository-hosted scripts.
 Until the first supported release is published, all versions are pre-release.
 Security fixes should target `main` unless a release branch exists.
 
-## Reporting A Vulnerability
+## Reporting a vulnerability
 
 Do not report suspected vulnerabilities in public issues.
 
@@ -40,7 +40,7 @@ Reports should include:
   crash memory, or supply-chain metadata.
 - Any disclosure timeline constraints.
 
-## Handling Commitments
+## Handling commitments
 
 Maintainers should acknowledge valid private reports within 3 business days,
 triage severity within 10 business days, and provide risk-prioritized status
@@ -48,15 +48,15 @@ updates until resolution.
 
 Critical and high-impact vulnerabilities require a coordinated disclosure plan,
 customer-facing advisory, CVE issuance path where applicable, and a CWE field in
-the public record. Valid reports should be fixed in the supported branch or
-clearly documented as not exploitable in Zigos.
+the public record. Maintainers fix valid reports in the supported branch or
+document why they are not exploitable in Zigos.
 
-CVE issuance is owned by `release-security-review` through GitHub Security
-Advisory CVE request when applicable, or coordinated CNA handoff before public
-advisory publication. CWE classification is required for public advisories and
-not-exploitable decisions.
+`release-security-review` owns CVE issuance through a GitHub Security Advisory
+CVE request when applicable, or through a coordinated CNA handoff before public
+advisory publication. Public advisories and not-exploitable decisions require
+CWE classification.
 
-## Good-Faith Research
+## Good-faith research
 
 Good-faith research that follows this policy is authorized for the covered
 repository and release artifacts. Maintainers should not recommend or pursue
@@ -64,7 +64,7 @@ legal action for accidental, good-faith activity that avoids privacy violations,
 service disruption, persistence, data destruction, extortion, and public release
 of exploit details before coordinated disclosure.
 
-## Release Blockers
+## Release blockers
 
 The following are release blockers:
 

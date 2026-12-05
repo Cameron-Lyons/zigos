@@ -49,7 +49,7 @@ const proof = @import("high_half_probe.zig");
 const PAGE_BYTES: usize = 4096;
 const PROOF_CPU_COUNT: usize = 16;
 const AP_ENTRY_CR4: usize = x86.CR4_PAE | x86.CR4_OSFXSR | x86.CR4_OSXMMEXCPT | x86.CR4_OSXSAVE;
-// The host harness pins this explicit emulator clock. QEMU need not advertise
+// The host runner pins this explicit emulator clock. QEMU need not advertise
 // CPUID.15H, so this isolated timing contract is separate from CPU admission.
 const PROOF_TSC_FREQUENCY_HZ: u64 = 2_400_000_000;
 const WITNESS_ADDRESS = layout.device_memory.base + layout.device_memory.bytes - PAGE_BYTES;
@@ -474,7 +474,7 @@ pub fn run() void {
         cpus[index].stack_guard = stack.guard;
         cpus[index].stack_top = stack.top;
         if (!bridge.patch(trampoline, @intCast(index), cpus[index].stack_top, &apEntry)) proof.fail("SMP bridge patch");
-        // This harness uses one socket, sixteen cores and one thread per core:
+        // This probe uses one socket, sixteen cores and one thread per core.
         // QEMU's contiguous APIC IDs are checked again on every admitted AP.
         x2apic.sendInit(@intCast(index));
         waitMilliseconds(10);

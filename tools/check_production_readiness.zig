@@ -274,8 +274,8 @@ const KERNEL_TCB_FORBIDDEN_IMPORT_PREFIXES = [_][]const u8{
     "native/platform/os_contract",
 };
 
-/// Source text that must stay absent so retired legacy surfaces and
-/// security regressions cannot quietly return. A path ending in '/' is a
+/// Source text that must stay absent so retired legacy paths and
+/// security regressions cannot return. A path ending in '/' is a
 /// directory tree of Zig sources that must exist, so security bans on it
 /// survive file renames. A missing file satisfies its bans, so deleting code
 /// never requires editing this table.

@@ -451,8 +451,8 @@ fn proveNativeDriverPacketCapture(
     var broker = sync_service.egressBroker(context.capability_table);
     var native_transport = sync_transport.NativeTransportService.init();
     defer native_transport.deinit();
-    // These addresses belong to the disposable two-node verification harness.
-    // Bind a link explicitly: an unbound relay cannot send a native frame.
+    // These addresses belong to the disposable two-node verification runner.
+    // Bind a link explicitly because an unbound relay cannot send a native frame.
     const local_mac = network_driver_task.activeMacAddress() orelse return false;
     const peer_mac: [6]u8 = if (std.mem.eql(u8, &local_mac, &.{ 0x02, 0x5A, 0x47, 0, 0, 2 }))
         .{ 0x02, 0x5A, 0x47, 0, 0, 1 }

@@ -207,7 +207,7 @@ fn relayStreams(io: std.Io, upstream: std.Io.net.Stream, downstream: std.Io.net.
             failure = err;
         },
     }
-    // Surface errors that completed concurrently with the first EOF as well.
+    // Report errors that completed concurrently with the first EOF as well.
     // Only the cancellation of the other forwarding task is expected here.
     while (select.cancel()) |result| switch (result) {
         inline else => |outcome| outcome catch |err| {

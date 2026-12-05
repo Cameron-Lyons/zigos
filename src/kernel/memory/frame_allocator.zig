@@ -400,8 +400,8 @@ fn FixedWithReservationCapacity(
                 (self.rangeIsKnownUnreserved(frame, frame + 1) or !self.frameIsReserved(frame));
         }
 
-        /// Every frame of the run is allocated: the word and reservation-range
-        /// checks a release performs, without per-frame probes.
+        /// Checks that every frame of the run is allocated using the word and
+        /// reservation-range checks a release performs, without per-frame probes.
         pub fn isRunAllocated(self: *const Self, run: FrameRun) bool {
             if (!self.reservations_sealed) return false;
             const start = validateRun(run) catch return false;

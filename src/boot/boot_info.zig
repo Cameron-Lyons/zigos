@@ -1,7 +1,7 @@
 //! The one EFI stub to kernel handoff. The stub fills a BootInfo in loader
 //! pages below the image window and passes its physical address in %rdi. Both
 //! sides are linked into one signed image, so the layout carries no tags or
-//! version words: the kernel copies it once at entry and validates that copy.
+//! version words. The kernel copies it once at entry and validates that copy.
 const std = @import("std");
 pub const memory_kind = @import("memory_kind.zig");
 pub const image_info = @import("image_info.zig");

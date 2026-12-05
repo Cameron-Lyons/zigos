@@ -101,9 +101,9 @@ fn ownsLazy(comptime T: type) bool {
     };
 }
 
-/// Test support: the bytes of `value.*` followed by those of every table its
+/// Returns the bytes of `value.*` followed by those of every table its
 /// Lazy fields (and theirs, recursively) own. `std.mem.asBytes` alone covers
-/// only the handles, so a failure-atomicity check must compare these instead.
+/// only the handles, so a failure-atomicity test must compare these instead.
 pub fn deepBytes(allocator: std.mem.Allocator, value: anytype) error{OutOfMemory}![]u8 {
     var bytes: std.ArrayList(u8) = .empty;
     errdefer bytes.deinit(allocator);
@@ -111,7 +111,7 @@ pub fn deepBytes(allocator: std.mem.Allocator, value: anytype) error{OutOfMemory
     return bytes.toOwnedSlice(allocator);
 }
 
-/// Test support: fails unless `value` still has the `expected` deep bytes.
+/// Fails the test unless `value` still has the `expected` deep bytes.
 pub fn expectDeepBytes(expected: []const u8, value: anytype) !void {
     const actual = try deepBytes(std.testing.allocator, value);
     defer std.testing.allocator.free(actual);
