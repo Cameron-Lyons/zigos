@@ -555,7 +555,6 @@ fn prepareAddressSpaceBenchmarkFixture() void {
 
 fn prepareSyscallBenchmarkFixture() void {
     if (syscall_benchmark_context.prepared) return;
-    // Install and verify the owned entry stack before the measured batches.
     if (!syscall64.setKernelStack(userspace_executor.prepareKernelStack()))
         benchmark_reporting.benchStepFailure("syscall benchmark entry stack", error.InvalidState);
     var space = paging.createUserAddressSpace() catch |err|

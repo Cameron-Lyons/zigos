@@ -267,7 +267,6 @@ const ap_cache_probe_assembly = [_][]const u8{
 pub fn addApCacheRejectionCheck(b: *std.Build, optimize: std.lang.Optimize) *std.Build.Step {
     const step = b.step("ap-cache-rejection-check", "Verify production pre-paging AP cache rejection and a successful high-entry control in QEMU");
     const elf = addProbeElf(b, optimize, "ap-cache-rejection", "src/ap_cache_rejection_entry.zig", &(ap_cache_probe_assembly ++ [_][]const u8{"src/kernel/smp/ap_trampoline.S"}));
-    // One linked probe; each boot image selects its fault on the command line.
     for ([_][]const u8{ "none", "version", "default_reserved", "mask_reserved" }) |fault| {
         const name = b.fmt("ap-cache-rejection-{s}", .{fault});
         const image = addBootImage(b, name, elf, addQemuCommandLine(b, b.fmt("ap_cache_fault_{s}", .{fault})));

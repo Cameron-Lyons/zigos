@@ -403,8 +403,6 @@ pub const BootstrapMtrrSnapshot = extern struct {
     }
 };
 
-// cache_policy.inc and mtrr_bootstrap.inc are the assembly views of these
-// controls and of the SIPI snapshot layout.
 comptime {
     asm_abi.expectConstants("cache_policy.inc", @embedFile("x86_64/cache_policy.inc"), .{
         .{ "ZIGOS_CACHE_PAT_MSR", PAT_MSR },

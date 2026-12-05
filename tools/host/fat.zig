@@ -23,6 +23,7 @@ pub const Error = error{
     FileTooLarge,
 } || std.mem.Allocator.Error;
 
+const last_dos_timestamp_seconds: u64 = 4354819199;
 const sector_size = 512;
 const dir_entry_size = 32;
 const reserved_sectors = 1;
@@ -115,7 +116,7 @@ fn shortChar(c: u8) Error!u8 {
 const DosTime = struct { time: u16, date: u16 };
 
 fn dosTime(epoch_seconds: u64) DosTime {
-    const clamped = std.math.clamp(epoch_seconds, std.time.epoch.dos, 4354819199); // 1980-01-01 .. 2107-12-31
+    const clamped = std.math.clamp(epoch_seconds, std.time.epoch.dos, last_dos_timestamp_seconds);
     const seconds: std.time.epoch.EpochSeconds = .{ .secs = clamped };
     const year_day = seconds.getEpochDay().calculateYearDay();
     const month_day = year_day.calculateMonthDay();
@@ -219,7 +220,6 @@ pub fn buildImage(
     errdefer allocator.free(image);
     @memset(image, 0);
 
-    // Boot sector.
     const boot = image[0..sector_size];
     boot[0..3].* = .{ 0xEB, 0x3C, 0x90 };
     @memcpy(boot[3..11], "ZIGOS   ");
@@ -256,7 +256,6 @@ pub fn buildImage(
     }
     @memcpy(image[(reserved_sectors * sector_size) + fat_bytes ..][0..fat_bytes], fat);
 
-    // Root directory.
     const root = image[(reserved_sectors + fat_count * @as(usize, geo.fat_sectors)) * sector_size ..][0 .. root_sectors * sector_size];
     var root_slot: usize = 0;
     if (label.len != 0) {
@@ -374,7 +373,6 @@ test "builds a deterministic FAT16 ESP with nested directories" {
         cluster = next;
     }
     try std.testing.expectEqual(payload.len, offset);
-    // Both FAT copies match.
     const fat_bytes = @as(usize, geo.fat_sectors) * sector_size;
     try std.testing.expectEqualSlices(u8, fat[0..fat_bytes], fat[fat_bytes..][0..fat_bytes]);
 }

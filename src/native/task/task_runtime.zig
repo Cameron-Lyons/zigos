@@ -39,8 +39,6 @@ pub const DEFAULT_USER_STACK_SIZE_BYTES = model.DEFAULT_USER_STACK_SIZE_BYTES;
 pub const DEFAULT_SYNTHETIC_ENTRY_POINT = model.DEFAULT_SYNTHETIC_ENTRY_POINT;
 pub const DEFAULT_SYNTHETIC_IMAGE_BYTES = model.DEFAULT_SYNTHETIC_IMAGE_BYTES;
 pub const TaskStateCount = u8;
-// Sixteen lease-bound syscall mailboxes add exactly 64 bytes per isolated
-// CPU slot. Keep this explicit layout allowance rather than a loose budget.
 pub const RUNTIME_SIZE_CEILING_BYTES: usize = 72_752;
 pub const TaskState = model.TaskState;
 pub const ComponentClass = model.ComponentClass;

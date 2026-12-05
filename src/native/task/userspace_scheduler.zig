@@ -34,7 +34,6 @@ pub const ArchitectureProof = if (architecture_proof_enabled) struct {
     }
 } else struct {};
 
-// These are exactly the diagnostics already retained in the native image.
 // One immutable blob and independently stored offsets avoid one object per
 // message; the cold selector keeps invariant reporting off the service path.
 const SchedulerInvariant = enum(u8) {
@@ -960,7 +959,7 @@ pub const Scheduler = struct {
         else
             &uncached_mapping_handle;
         const record = dispatcher.executePreparedTask(task, mapping_handle, now_ticks);
-        if (record.outcome == .faulted) self.containUserException(runtime, task, now_ticks, &record);
+        if (record.outcome == .faulted) containUserException(runtime, task, now_ticks, &record);
         return record;
     }
 
@@ -1010,7 +1009,7 @@ pub const Scheduler = struct {
                 if (task.state == .terminated) _ = self.unregisterSlotIndex(index);
                 continue;
             }
-            if (!hasDispatchBudget(slot, task)) {
+            if (!hasDispatchBudget(slot)) {
                 self.unlinkReadyIndex(index);
                 self.noteDenied(slot, .cpu_budget, .cpu, .cpu, false);
                 continue;
@@ -1018,7 +1017,7 @@ pub const Scheduler = struct {
 
             const dispatch_request = candidate.request;
             const decision = candidate.decision.?;
-            if (self.dispatchRequiresUnavailableAccelerator(slot, decision)) {
+            if (dispatchRequiresUnavailableAccelerator(slot, decision)) {
                 self.unlinkReadyIndex(index);
                 const requested_engine = requestedAcceleratorEngine(dispatch_request);
                 self.noteAcceleratorDenied(slot, decision, requested_engine);
@@ -1073,7 +1072,7 @@ pub const Scheduler = struct {
                 dispatch_memory_bandwidth_units,
             );
             if (outcome == .faulted) {
-                self.containUserException(runtime, task, now_ticks, &record);
+                containUserException(runtime, task, now_ticks, &record);
                 return true;
             }
             if (builtin.target.os.tag == .freestanding and yielded and !self.active_marker_printed) {
@@ -1169,13 +1168,11 @@ pub const Scheduler = struct {
     }
 
     fn containUserException(
-        self: *Scheduler,
         runtime: *task_runtime.Runtime,
         task: *task_runtime.TaskRecord,
         now_ticks: u64,
         record: *const dispatch_ownership.ReturnRecord,
     ) void {
-        _ = self;
         if (record.outcome != .faulted)
             @call(.never_inline, schedulerInvariantFailure, .{.faulted_userspace_dispatch_has_no_exception_record});
         const exception = userspace_executor.UserException{
@@ -1296,16 +1293,16 @@ pub const Scheduler = struct {
             const task = runtime.findByHandle(slot.task_handle, slot.task_id) orelse
                 return .{ .slot_index = index };
             if (task.state != .active or !task.runsAsUserspaceProcess() or
-                !task.hasLoadedExecutable() or !hasDispatchBudget(slot, task))
+                !task.hasLoadedExecutable() or !hasDispatchBudget(slot))
             {
                 return .{ .slot_index = index, .task = task };
             }
-            const request = self.dispatchRequestFor(slot, task);
+            const request = dispatchRequestFor(slot, task);
             const decision = self.planTaskDispatch(request);
             if (decision.delayed) continue;
             if (slot.pending_accelerator_claim_id == 0 and
                 slot.pending_accelerator_engine != .cpu and
-                self.dispatchRequiresUnavailableAccelerator(slot, decision)) continue;
+                dispatchRequiresUnavailableAccelerator(slot, decision)) continue;
             return .{ .slot_index = index, .task = task, .request = request, .decision = decision };
         }
         return null;
@@ -1353,7 +1350,7 @@ pub const Scheduler = struct {
             else decision: {
                 const runtime = self.runtime_ptr orelse continue;
                 const task = runtime.findByHandle(slot.task_handle, slot.task_id) orelse continue;
-                break :decision self.planTaskDispatch(self.dispatchRequestFor(slot, task));
+                break :decision self.planTaskDispatch(dispatchRequestFor(slot, task));
             };
             if (!decision.delayed) continue;
             if (self.noteDelayed(slot, decision, now_ticks)) accounted = true;
@@ -1399,11 +1396,9 @@ pub const Scheduler = struct {
     }
 
     fn dispatchRequestFor(
-        self: *const Scheduler,
         slot: *const Slot,
         task: *const task_runtime.TaskRecord,
     ) accelerator_scheduler.Request {
-        _ = self;
         var request = if (slot.dispatch_request_configured)
             slot.dispatch_request
         else
@@ -1416,11 +1411,9 @@ pub const Scheduler = struct {
     }
 
     fn dispatchRequiresUnavailableAccelerator(
-        self: *const Scheduler,
         slot: *const Slot,
         decision: accelerator_scheduler.Decision,
     ) bool {
-        _ = self;
         return slot.require_accelerator and decision.engine == .cpu;
     }
 
@@ -1932,8 +1925,7 @@ fn acceleratorClaimTaskKey(task_id: u64) u64 {
     return task_id;
 }
 
-fn hasDispatchBudget(slot: *const Slot, task: *const task_runtime.TaskRecord) bool {
-    _ = task;
+fn hasDispatchBudget(slot: *const Slot) bool {
     return slot.cpu_budget_remaining_ticks >= DISPATCH_CPU_TICK_COST;
 }
 
@@ -1946,7 +1938,7 @@ fn taskEligibleForPostDispatchRequeue(
         task.state == .active and
         task.runsAsUserspaceProcess() and
         task.hasLoadedExecutable() and
-        hasDispatchBudget(slot, task);
+        hasDispatchBudget(slot);
 }
 
 fn deriveDispatchRequest(task: *const task_runtime.TaskRecord) accelerator_scheduler.Request {

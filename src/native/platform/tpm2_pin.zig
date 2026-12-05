@@ -3,6 +3,9 @@ const tpm = @import("tpm2_sealing.zig");
 const principal = @import("../core/principal.zig");
 const Sha256 = std.crypto.hash.sha2.Sha256;
 
+const TPM_RC_AUTH_FAIL_SESSION_1: u32 = 0x98e;
+const TPM_RC_LOCKOUT: u32 = 0x921;
+
 pub const MIN_PIN_BYTES = 6;
 pub const MAX_PIN_BYTES = 32;
 pub const MAX_BYTES = 58 + tpm.MAX_BLOB_BYTES;
@@ -41,8 +44,8 @@ pub const Capsule = struct {
         defer std.crypto.secureZero(u8, &auth);
         client.unseal(io, self.sealed.slice(), &auth, out) catch |err| {
             if (err == error.TpmError) switch (client.last_tpm_error) {
-                0x98e => return error.PinRejected, // TPM_RC_AUTH_FAIL, session 1
-                0x921 => return error.PinLockedOut,
+                TPM_RC_AUTH_FAIL_SESSION_1 => return error.PinRejected,
+                TPM_RC_LOCKOUT => return error.PinLockedOut,
                 else => {},
             };
             return err;

@@ -73,8 +73,8 @@ const Pe = struct {
         const optional_offset = pe_offset + 24;
         const optional = try range(image, optional_offset, optional_size);
         const directory_offset: usize = switch (try read(u16, optional, 0)) {
-            0x10b => 96, // PE32
-            0x20b => 112, // PE32+
+            std.coff.IMAGE_NT_OPTIONAL_HDR32_MAGIC => 96,
+            std.coff.IMAGE_NT_OPTIONAL_HDR64_MAGIC => 112,
             else => return error.InvalidOptionalHeader,
         };
         if (optional.len < directory_offset) return error.TruncatedPeImage;
@@ -187,7 +187,7 @@ fn elfEntryOffset(kernel: []const u8) !usize {
     const table = range(kernel, table_offset, table_size) catch return error.InvalidKernelElf;
     for (0..record_count) |index| {
         const record = table[index * record_size ..][0..56];
-        if (try read(u32, record, 0) != 1) continue; // PT_LOAD
+        if (try read(u32, record, 0) != @backingInt(std.elf.PT.LOAD)) continue;
         const file_offset = try read(u64, record, 8);
         const vaddr = try read(u64, record, 16);
         const file_size = try read(u64, record, 32);

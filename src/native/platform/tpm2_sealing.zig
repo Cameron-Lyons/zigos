@@ -10,6 +10,7 @@ pub const Name = [34]u8;
 pub const MAX_BLOB_BYTES = 512;
 const MAX_PACKET_BYTES = 1024;
 const OWNER: u32 = 0x4000_0001;
+const OWNER_NAME = [4]u8{ 0x40, 0, 0, 1 };
 const LOCKOUT: u32 = 0x4000_000a;
 const NULL: u32 = 0x4000_0007;
 const PASSWORD: u32 = 0x4000_0009;
@@ -20,6 +21,9 @@ const CREATE: u32 = 0x153;
 const TPM_RC_YIELDED: u32 = 0x908;
 const TPM_RC_TESTING: u32 = 0x90a;
 const TPM_RC_RETRY: u32 = 0x922;
+const TPM_RC_HANDLE_1: u32 = 0x18b;
+const TPM_CAP_TPM_PROPERTIES: u32 = 6;
+const TPM_PT_PERMANENT: u32 = 0x200;
 const MAX_COMMAND_SUBMISSIONS = 5;
 const LOAD: u32 = 0x157;
 const UNSEAL: u32 = 0x15e;
@@ -278,7 +282,7 @@ pub const Client = struct {
         defer self.retireSession(io, &session);
         var parameters: [4]u8 = undefined;
         std.mem.writeInt(u32, &parameters, handle, .big);
-        const reply = try self.authorizedHandles(io, &session, EVICT_CONTROL, &.{ OWNER, self.parent }, &.{ &.{ 0x40, 0, 0, 1 }, &self.parent_name }, if (owner_auth) |auth| auth else "", &parameters, 1, false);
+        const reply = try self.authorizedHandles(io, &session, EVICT_CONTROL, &.{ OWNER, self.parent }, &.{ &OWNER_NAME, &self.parent_name }, if (owner_auth) |auth| auth else "", &parameters, 1, false);
         if (reply.parameters.len != 0) return error.InvalidResponse;
         try self.flush(io, session.handle);
         session.handle = 0;
@@ -289,7 +293,7 @@ pub const Client = struct {
         try w.begin(0x8001, READ_PUBLIC);
         try w.int(u32, handle);
         const reply = self.exchange(io, w.finish(), 0x8001, false, 2000) catch |err| {
-            if (err == error.TpmError and self.last_tpm_error == 0x18b) return error.PersistentParentMissing;
+            if (err == error.TpmError and self.last_tpm_error == TPM_RC_HANDLE_1) return error.PersistentParentMissing;
             return err;
         };
         return parseParentReply(reply.parameters);
@@ -516,7 +520,7 @@ pub const Client = struct {
         // before the first data write. It is included in the authenticated Name.
         try w.sized(commitment);
         try w.int(u16, space.size);
-        const reply = try self.authorizedHandles(io, &session, NV_DEFINE, &.{OWNER}, &.{&.{ 0x40, 0, 0, 1 }}, if (owner_auth) |key| key else "", parameters[0..w.pos], 0x21, false);
+        const reply = try self.authorizedHandles(io, &session, NV_DEFINE, &.{OWNER}, &.{&OWNER_NAME}, if (owner_auth) |key| key else "", parameters[0..w.pos], 0x21, false);
         if (reply.parameters.len != 0) return error.InvalidResponse;
         try self.flush(io, session.handle);
         session.handle = 0;
@@ -577,8 +581,8 @@ pub const Client = struct {
         defer self.retireSession(io, &session);
         var parameters: [12]u8 = undefined;
         var w = wire.Writer{ .bytes = &parameters };
-        try w.int(u32, 6); // TPM_CAP_TPM_PROPERTIES
-        try w.int(u32, 0x200); // TPM_PT_PERMANENT
+        try w.int(u32, TPM_CAP_TPM_PROPERTIES);
+        try w.int(u32, TPM_PT_PERMANENT);
         try w.int(u32, 1);
         const reply = try self.authorizedHandles(io, &session, GET_CAPABILITY, &.{}, &.{}, "", &parameters, 0x81, false);
         const state = try parseHierarchyState(reply.parameters);
@@ -802,7 +806,7 @@ pub const Client = struct {
             var w = wire.Writer{ .bytes = &parameters };
             try w.sized(&bytes);
             try w.int(u16, 0);
-            const reply = try self.authorizedHandles(io, &session, NV_WRITE, &.{ OWNER, index }, &.{ &.{ 0x40, 0, 0, 1 }, &public.name }, owner_auth, &parameters, 0x21, false);
+            const reply = try self.authorizedHandles(io, &session, NV_WRITE, &.{ OWNER, index }, &.{ &OWNER_NAME, &public.name }, owner_auth, &parameters, 0x21, false);
             if (reply.parameters.len != 0) return error.InvalidResponse;
             try self.flush(io, session.handle);
             session.handle = 0;
@@ -814,7 +818,7 @@ pub const Client = struct {
         if (!public.locked) {
             var session = try self.startSession(io);
             defer self.retireSession(io, &session);
-            const reply = try self.authorizedHandles(io, &session, NV_WRITE_LOCK, &.{ OWNER, index }, &.{ &.{ 0x40, 0, 0, 1 }, &public.name }, owner_auth, &.{}, 1, false);
+            const reply = try self.authorizedHandles(io, &session, NV_WRITE_LOCK, &.{ OWNER, index }, &.{ &OWNER_NAME, &public.name }, owner_auth, &.{}, 1, false);
             if (reply.parameters.len != 0) return error.InvalidResponse;
             try self.flush(io, session.handle);
             session.handle = 0;
@@ -844,7 +848,7 @@ pub const Client = struct {
         try w.int(u32, boot_pin.ATTRIBUTES);
         try w.sized(binding);
         try w.int(u16, boot_pin.BYTES);
-        const reply = try self.authorizedHandles(io, &session, NV_DEFINE, &.{OWNER}, &.{&.{ 0x40, 0, 0, 1 }}, owner_auth, &parameters, 0x21, false);
+        const reply = try self.authorizedHandles(io, &session, NV_DEFINE, &.{OWNER}, &.{&OWNER_NAME}, owner_auth, &parameters, 0x21, false);
         if (reply.parameters.len != 0) return error.InvalidResponse;
         try self.flush(io, session.handle);
         session.handle = 0;
@@ -877,8 +881,7 @@ pub const Client = struct {
         try w.begin(0x8001, NV_READ_PUBLIC);
         try w.int(u32, index);
         const reply = self.exchange(io, w.finish(), 0x8001, false, 2000) catch |err| {
-            // TPM_RC_HANDLE, handle 1. Other errors must not become absence.
-            if (err == error.TpmError and self.last_tpm_error == 0x18b) return error.NvIndexMissing;
+            if (err == error.TpmError and self.last_tpm_error == TPM_RC_HANDLE_1) return error.NvIndexMissing;
             return err;
         };
         return reply.parameters;
@@ -1059,7 +1062,7 @@ pub const Client = struct {
 
 fn parseHierarchyState(bytes: []const u8) !HierarchyState {
     var r = wire.Reader{ .bytes = bytes };
-    if (try r.int(u8) > 1 or try r.int(u32) != 6 or try r.int(u32) != 1 or try r.int(u32) != 0x200) return error.InvalidResponse;
+    if (try r.int(u8) > 1 or try r.int(u32) != TPM_CAP_TPM_PROPERTIES or try r.int(u32) != 1 or try r.int(u32) != TPM_PT_PERMANENT) return error.InvalidResponse;
     const flags = try r.int(u32);
     try r.end();
     if (flags & ~@as(u32, 0x707) != 0) return error.InvalidResponse;
@@ -1088,7 +1091,7 @@ fn parseParentReply(bytes: []const u8) !ParentPublic {
     if (!std.mem.eql(u8, try r.sized(), &public.name)) return error.IntegrityFailure;
     var qualified: Name = .{ 0, 0x0b } ++ @as([32]u8, @splat(0));
     var hash = Sha256.init(.{});
-    hash.update(&.{ 0x40, 0, 0, 1 }); // storage hierarchy Name
+    hash.update(&OWNER_NAME);
     hash.update(&public.name);
     hash.final(qualified[2..]);
     if (!std.mem.eql(u8, try r.sized(), &qualified)) return error.InvalidResponse;
@@ -1462,7 +1465,7 @@ test "TPM persistent parent public data cannot initialize a client without posse
     const name = objectName(bytes[offset..w.pos]);
     try w.sized(&name);
     var hash = Sha256.init(.{});
-    hash.update(&.{ 0x40, 0, 0, 1 });
+    hash.update(&OWNER_NAME);
     hash.update(&name);
     const qualified: Name = .{ 0, 0x0b } ++ hash.finalResult();
     try w.sized(&qualified);

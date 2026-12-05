@@ -2479,7 +2479,6 @@ test "xHCI pending work retains reset deadlines and queued attach actions withou
     try std.testing.expect(fixture.states[1].reset_deadline != null);
     try std.testing.expectEqual(PortAction.none, fixture.states[1].action);
     try std.testing.expect(lifecyclePending());
-    // Successful reset completion clears the deadline and queues Enable Slot.
     try fixture.portEvent(true);
     try std.testing.expect(fixture.states[1].reset_deadline == null);
     try std.testing.expectEqual(PortAction.enable_slot, fixture.states[1].action);
@@ -2640,7 +2639,6 @@ test "xHCI hotplug reconnect resets a replacement that is not enabled" {
     try std.testing.expect(fixture.states[1].reset_deadline != null);
     try std.testing.expect(runtime.outstanding_command == null);
     try std.testing.expectEqual(@as(u8, 0), fixture.states[1].slot_id);
-    // The real reset completion now begins a new slot lifetime.
     try fixture.portEvent(true);
     try std.testing.expectEqual(PortAction.enable_slot, fixture.states[1].action);
 }

@@ -15,7 +15,7 @@ pub const PAGE_SIZE_BYTES: usize = 4096;
 pub const MAX_CHUNK_BYTES: usize = PAGE_SIZE_BYTES;
 pub const MAX_BLOB_CHUNKS: usize = 28;
 // Every nonempty blob needs at least one chunk. Keep the default pool large
-// enough for the blob quota; freestanding payload bytes allocate on demand.
+// enough for the blob quota.
 pub const MAX_CHUNKS: usize = MAX_BLOBS;
 pub const BlobChunkSlotIndex = u16;
 pub const VersionBlobSlotIndex = u16;

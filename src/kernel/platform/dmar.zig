@@ -173,8 +173,6 @@ pub inline fn scopedEnforcementSummaryInto(table: []const u8, requesters: []cons
     return parseValidatedDmarInto(table, requesters, out);
 }
 
-// Keep aggregate-return convenience confined to pure tests. Production owns its
-// output storage and receives only an error code on rejection.
 pub fn parseDmar(table: []const u8) Error!Summary {
     if (comptime !builtin.is_test) @compileError("use parseDmarInto for production DMAR parsing");
     var summary: Summary = undefined;

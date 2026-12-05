@@ -29,10 +29,8 @@ pub fn deriveTaskCapability(
     parent_capability_id: u64,
     target_task_id: u64,
     rights: capability.CapabilityRights,
-    correlation_id: u64,
     now_ticks: u64,
 ) component_port.Error!u64 {
-    _ = correlation_id;
     const parent = kernel_port.kernel.capability_table.query(parent_capability_id) orelse return error.CapabilityNotFound;
     const target_task = kernel_port.kernel.runtime.find(target_task_id) orelse return error.TaskNotFound;
     const derived = try kernel_port.capabilityDerive(.{
@@ -65,10 +63,8 @@ pub fn mintTaskCapability(
     target: capability.CapabilityTarget,
     rights: capability.CapabilityRights,
     issuer: principal.PrincipalId,
-    correlation_id: u64,
     now_ticks: u64,
 ) component_port.Error!u64 {
-    _ = correlation_id;
     const policy_capability = kernel_port.kernel.capability_table.query(policy_capability_id) orelse return error.CapabilityNotFound;
     const target_task = kernel_port.kernel.runtime.find(target_task_id) orelse return error.TaskNotFound;
     const minted = try kernel_port.capabilityMint(.{

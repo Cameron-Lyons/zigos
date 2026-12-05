@@ -843,7 +843,7 @@ pub const Service = struct {
         console.print("    input> ");
         var length: usize = 0;
         while (true) {
-            if (self.tryReadChar()) |ch| {
+            if (tryReadChar()) |ch| {
                 switch (ch) {
                     '\r' => {},
                     '\n' => {
@@ -1065,8 +1065,7 @@ pub const Service = struct {
         console.print("\n");
     }
 
-    fn tryReadChar(self: *const Service) ?u8 {
-        _ = self;
+    fn tryReadChar() ?u8 {
         if (serial.hasChar()) {
             return serial.getchar();
         }

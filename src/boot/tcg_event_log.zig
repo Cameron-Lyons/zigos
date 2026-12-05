@@ -8,6 +8,7 @@ pub const MAX_ALGORITHMS = 8;
 pub const EV_NO_ACTION = 3;
 pub const EV_EVENT_TAG = 6;
 pub const EV_EFI_ACTION = 0x8000_0007;
+const EV_ACTION = 5;
 pub const EXIT_INVOCATION = "Exit Boot Services Invocation";
 pub const EXIT_SUCCESS = "Exit Boot Services Returned with Success";
 pub const EXIT_FAILURE = "Exit Boot Services Returned with Failure";
@@ -316,7 +317,7 @@ test "TCG2 replay includes earlier PCR extensions and refuses duplicate or later
     var buffer: [512]u8 = @splat(0);
     @memcpy(buffer[0..65], bytes[0..65]);
     @memcpy(buffer[65..115], bytes[65..115]);
-    std.mem.writeInt(u32, buffer[69..73], 5, .little); // EV_ACTION
+    std.mem.writeInt(u32, buffer[69..73], EV_ACTION, .little);
     @memset(buffer[79..111], 0x5a);
     @memset(buffer[111..115], 0); // zero event data, digest is authoritative
     @memcpy(buffer[115..][0 .. bytes.len - 65], bytes[65..]);

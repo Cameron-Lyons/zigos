@@ -156,7 +156,6 @@ test "id indexes mix handle generations before selecting power of two buckets" {
     for (1..257) |generation| buckets[hash((@as(u64, generation) << 32) | 7, 256)] = true;
     var occupied: usize = 0;
     for (buckets) |used| occupied += @intFromBool(used);
-    // The former low-bit hash put every generation of this slot in one bucket.
     try std.testing.expect(occupied >= 128);
 }
 

@@ -336,9 +336,7 @@ fn doubleFaultInterrupt(frame: *InterruptFrame) void {
 
 fn timerInterrupt(_: *InterruptFrame) void {
     timer.handleInterrupt();
-    // Each processor services its local timer. The BSP alone owns the runtime
-    // event loop; an AP tick must not wake or advance that loop.
-    if (cpu_identity.currentIndex() == 0) {
+    if (smp.isRuntimeOwner()) {
         event_wake.raise(.timer);
         event_wake.raise(.scheduler);
     }

@@ -317,7 +317,6 @@ pub const SessionManager = struct {
         const launched = self.launcher.service(self, now_ticks);
         const identity_work = if (self.identity_owner) |owner| owner.service_requests(owner.context, now_ticks) else false;
         const dispatched = self.runtime_context.userspaceScheduler().?.runNext(now_ticks);
-        // Unchanged desktop frames cost one key comparison.
         desktop_display.present(self.compositorSessionPtr());
         return copied or serviced or launched or owned_launch or dispatched or identity_work or peer_work != 0 or quote_work;
     }

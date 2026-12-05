@@ -338,7 +338,7 @@ pub fn main(init: std.process.Init) !void {
     };
 
     validateDistinctProductionUserspaceArtifacts(inputs.production_userspace_paths) catch |err| {
-        printUserspaceRoleFailure("production", "<artifact set>", null, err, .{
+        printUserspaceRoleFailure("<artifact set>", null, err, .{
             .verification_only_signatures = 0,
             .verification_identity_mask = 0,
             .mmu_probe_machine_code_sentinels = 0,
@@ -352,7 +352,7 @@ pub fn main(init: std.process.Init) !void {
             printParseFailure("production userspace", path, err);
         };
         validateProductionUserspaceArtifact(path, analysis) catch |err| {
-            printUserspaceRoleFailure("production", path, null, err, analysis);
+            printUserspaceRoleFailure(path, null, err, analysis);
         };
     }
 
@@ -365,7 +365,7 @@ pub fn main(init: std.process.Init) !void {
         };
         const expected = verification_userspace_identities[identity_index];
         validateVerificationUserspaceArtifact(path, identity_index, analysis) catch |err| {
-            printUserspaceRoleFailure("verification", path, expected.artifact_name, err, analysis);
+            printUserspaceRoleFailure(path, expected.artifact_name, err, analysis);
         };
     }
 
@@ -1167,7 +1167,6 @@ fn printUserspaceReadFailure(role: []const u8, path: []const u8, err: anyerror) 
 }
 
 fn printUserspaceRoleFailure(
-    role: []const u8,
     path: []const u8,
     expected_artifact_name: ?[]const u8,
     err: UserspaceRoleError,
@@ -1207,7 +1206,6 @@ fn printUserspaceRoleFailure(
             .{ path, analysis.mmu_probe_machine_code_sentinels, mmu_probe_machine_code_sentinel_count },
         ),
     }
-    _ = role;
     std.process.exit(1);
 }
 

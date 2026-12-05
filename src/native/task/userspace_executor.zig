@@ -2316,7 +2316,7 @@ pub const Executor = struct {
         self.ensureMaterializedInto(address_space, image, &resolution) catch return false;
         const mapping = resolution.entry;
         if (mapping.resume_valid or mapping.initial_mailbox_prepared or mapping.mailbox_publication_cache.initialized) return false;
-        var update = self.prepareBootstrapMailbox(mapping, task, capability_table, now_ticks) orelse return false;
+        var update = prepareBootstrapMailbox(mapping, task, capability_table, now_ticks) orelse return false;
         update.document = binding;
         var mailbox = kernelPublishedMailbox(update, null);
         if (clipboard.isValid()) {
@@ -2378,7 +2378,7 @@ pub const Executor = struct {
         var resolution: MappingResolution = undefined;
         self.ensureMaterializedInto(address_space, image, &resolution) catch return false;
         const mapping = resolution.entry;
-        var update = self.prepareBootstrapMailbox(mapping, task, capability_table, now_ticks) orelse return false;
+        var update = prepareBootstrapMailbox(mapping, task, capability_table, now_ticks) orelse return false;
         update.preserve_runtime_state = mapping.resume_valid or mapping.initial_mailbox_prepared;
         const preserved = preservedMailboxForUpdate(mapping, readUserspaceMailboxFromMapping(mapping, update.address), update);
         if (update.preserve_runtime_state and preserved == null) return false;
@@ -2509,7 +2509,7 @@ pub const Executor = struct {
         if (!self.userAddressSpacePreparationReady(space) or mapping.owned_xstate == null) return false;
         const physical_root = freestanding.paging.checkedUserAddressSpacePhysicalRoot(space) orelse return false;
         const trap_stack_top = backend.stackTop(ticket.cpu) orelse return false;
-        const mailbox_update = self.prepareBootstrapMailbox(mapping, task, capability_table, now_ticks);
+        const mailbox_update = prepareBootstrapMailbox(mapping, task, capability_table, now_ticks);
         if (!publishMailboxForDispatch(mapping, mailbox_update, backend)) return false;
         // The lease makes this mapping's prepared context immutable until the
         // selected owner captures its next user frame. Preserve resumed state.
@@ -2668,13 +2668,11 @@ pub const Executor = struct {
     }
 
     fn prepareBootstrapMailbox(
-        self: *Executor,
         mapping: *MappingEntry,
         task: *const task_runtime.TaskRecord,
         capability_table: *const capability.CapabilityTable,
         now_ticks: u64,
     ) ?BootstrapMailboxUpdate {
-        _ = self;
         if (mapping.dispatch_metadata.bootstrap_mailbox_address == 0) return null;
 
         const authorities = resolveMailboxAuthoritiesCached(task, capability_table, now_ticks, &mapping.mailbox_authority_cache);
@@ -3575,7 +3573,6 @@ fn mappingDispatchMetadataCompatible(live: MappingDispatchMetadata, expected: Ma
     return std.meta.eql(normalized, expected);
 }
 
-// Only hosted tests observe how often a cache refreshes or revalidates.
 const CacheTestCounter = if (builtin.is_test) u64 else void;
 
 pub const MailboxAuthorityCache = struct {

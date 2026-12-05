@@ -762,9 +762,6 @@ test "compact syscall result retains all 41 error mappings and unknown fallback"
 }
 
 test "compact syscall diagnostics match five frozen complete old results" {
-    // Captured from accepted pre-refactor helpers in Debug and ReleaseFast.
-    // Full semantic values, array tails and empty/default fields are independently
-    // retained in zigos-compact-result-golden-cases.json; object padding excluded.
     const Golden = struct {
         name: []const u8,
         caller_task_id: u64,

@@ -379,8 +379,7 @@ pub fn run(
         138,
     ) catch |err| native_util.bootProofFailure("platform scenarios", err);
     support.common.printBootMarker("ZIGOS:PLATFORM:RECOVERY:RESTORE_APPLIED");
-    const restored_notes = context.storage_service_instance.resolve(storage_state.notes_workspace_id, "documents/notes.md") catch |err| native_util.bootProofFailure("platform scenarios", err);
-    _ = restored_notes;
+    _ = context.storage_service_instance.resolve(storage_state.notes_workspace_id, "documents/notes.md") catch |err| native_util.bootProofFailure("platform scenarios", err);
 
     if (sync_service.findWorkspacePolicy(storage_state.notes_workspace_id) == null) {
         _ = sync_port.configureWorkspacePolicy(sync_authority, .{

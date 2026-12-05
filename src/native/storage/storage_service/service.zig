@@ -632,7 +632,7 @@ pub const StoragePort = struct {
             request.expires_at_ticks,
             authority_capability.lease.expires_at_ticks,
         );
-        try self.validateShareActor(record, authority.principal, effective_grant, authority.now_ticks);
+        try validateShareActor(record, authority.principal, effective_grant, authority.now_ticks);
         return self.core.shareWorkspace(key, effective_grant);
     }
 
@@ -656,7 +656,7 @@ pub const StoragePort = struct {
             request.expires_at_ticks,
             authority.lease.expires_at_ticks,
         );
-        try self.validateShareActor(record, authority_context.principal, effective_grant, authority_context.now_ticks);
+        try validateShareActor(record, authority_context.principal, effective_grant, authority_context.now_ticks);
 
         const derived = try capability_table.derive(.{
             .parent_capability_id = authority.id,
@@ -709,7 +709,7 @@ pub const StoragePort = struct {
             request.expires_at_ticks,
             authority.lease.expires_at_ticks,
         );
-        try self.validateShareActor(record, authority_context.principal, effective_grant, authority_context.now_ticks);
+        try validateShareActor(record, authority_context.principal, effective_grant, authority_context.now_ticks);
 
         const derived = try capability_table.mintBootRoot(.{
             .holder = effective_grant.principal_id,
@@ -1039,13 +1039,11 @@ pub const StoragePort = struct {
     }
 
     fn validateShareActor(
-        self: *const StoragePort,
         record: *const workspace.WorkspaceRecord,
         actor: principal.PrincipalId,
         request: workspace.ShareGrant,
         now_ticks: u64,
     ) AuthorityError!void {
-        _ = self;
         if (record.owner.eql(actor)) return;
 
         const actor_grant = findGrantInRecord(record, actor) orelse return error.PermissionDenied;

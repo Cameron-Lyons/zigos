@@ -126,6 +126,7 @@ pub const CR0_PG: usize = 1 << 31;
 pub const CR0_CD = cache_policy.CR0_CD;
 pub const CR0_NW = cache_policy.CR0_NW;
 
+pub const CR4_PAE: usize = 1 << 5;
 pub const CR4_PGE: usize = 1 << 7;
 pub const CR4_OSFXSR: usize = 1 << 9;
 pub const CR4_OSXMMEXCPT: usize = 1 << 10;
@@ -420,7 +421,7 @@ pub fn cetEnabled() bool {
 
 pub fn wrpkru(value: u32) void {
     if (!pkuEnabled()) return;
-    asm volatile (".byte 0x0f, 0x01, 0xef" // wrpkru
+    asm volatile ("wrpkru"
         :
         : [value] "{eax}" (value),
           [ecx] "{ecx}" (@as(u32, 0)),
@@ -430,7 +431,7 @@ pub fn wrpkru(value: u32) void {
 
 // Requires CR4.PKE; callers check their published entry mode first.
 pub inline fn rdpkru() u32 {
-    return asm volatile (".byte 0x0f, 0x01, 0xee" // rdpkru
+    return asm volatile ("rdpkru"
         : [value] "={eax}" (-> u32),
         : [ecx] "{ecx}" (@as(u32, 0)),
         : .{ .rdx = true });
@@ -555,7 +556,7 @@ pub inline fn validFredStackTop(stack_top: usize) bool {
 }
 
 pub fn writeXcr0(value: u64) void {
-    asm volatile (".byte 0x0f, 0x01, 0xd1" // xsetbv
+    asm volatile ("xsetbv"
         :
         : [low] "{eax}" (@as(u32, @truncate(value))),
           [high] "{edx}" (@as(u32, @truncate(value >> 32))),
@@ -566,7 +567,7 @@ pub fn writeXcr0(value: u64) void {
 pub fn readXcr0() u64 {
     var low: u32 = undefined;
     var high: u32 = undefined;
-    asm volatile (".byte 0x0f, 0x01, 0xd0" // xgetbv
+    asm volatile ("xgetbv"
         : [low] "={eax}" (low),
           [high] "={edx}" (high),
         : [index] "{ecx}" (@as(u32, 0)),

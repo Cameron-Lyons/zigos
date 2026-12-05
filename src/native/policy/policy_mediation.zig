@@ -196,32 +196,32 @@ pub const PolicyMediator = struct {
         // A user grant cannot widen what signed policy denies for this kind.
         const subjects = self.policies.subjectsFor(task);
         if (!self.policies.directory.permissionKindDecision(subjects, request.kind).allowed) {
-            return self.denialDecision(task, request, .policy_denied);
+            return denialDecision(task, request, .policy_denied);
         }
-        const matched_grant = self.matchGrant(request, grants, now_ticks) orelse {
-            return self.denialDecision(task, request, .policy_denied);
+        const matched_grant = matchGrant(request, grants, now_ticks) orelse {
+            return denialDecision(task, request, .policy_denied);
         };
         if (!matched_grant.allow) {
-            return self.denialDecision(task, request, .policy_denied);
+            return denialDecision(task, request, .policy_denied);
         }
         if (matched_grant.expires_at_ticks) |expiry| {
             if (now_ticks > expiry) {
-                return self.denialDecision(task, request, .capability_expired);
+                return denialDecision(task, request, .capability_expired);
             }
         }
         if (request.local_only and !matched_grant.local_only) {
-            return self.denialDecision(task, request, .scope_violation);
+            return denialDecision(task, request, .scope_violation);
         }
         if (request.kind == .background_execution and !task.background_allowed) {
-            return self.denialDecision(task, request, .budget_exhausted);
+            return denialDecision(task, request, .budget_exhausted);
         }
 
-        const lease_end = self.resolveLeaseEnd(request, matched_grant, now_ticks);
+        const lease_end = resolveLeaseEnd(request, matched_grant, now_ticks);
         if (lease_end < now_ticks) {
-            return self.denialDecision(task, request, .capability_expired);
+            return denialDecision(task, request, .capability_expired);
         }
         if (finiteLeaseRequired(request.kind) and lease_end == std.math.maxInt(u64)) {
-            return self.denialDecision(task, request, .policy_denied);
+            return denialDecision(task, request, .policy_denied);
         }
         if (!self.policies.directory.permissionUseDecision(subjects, .{
             .kind = request.kind,
@@ -229,7 +229,7 @@ pub const PolicyMediator = struct {
             .retention_days = request.retention_days,
             .lease_ticks = if (lease_end == std.math.maxInt(u64)) 0 else lease_end - now_ticks,
         }).allowed) {
-            return self.denialDecision(task, request, .policy_denied);
+            return denialDecision(task, request, .policy_denied);
         }
 
         const granted_local_only = request.local_only or matched_grant.local_only;
@@ -450,12 +450,10 @@ pub const PolicyMediator = struct {
     }
 
     fn matchGrant(
-        self: *const PolicyMediator,
         request: manifest.PermissionRequest,
         grants: []const UserGrant,
         now_ticks: u64,
     ) ?UserGrant {
-        _ = self;
         var expired_allow: ?UserGrant = null;
         for (grants) |grant| {
             if (grant.kind != request.kind) continue;
@@ -473,13 +471,10 @@ pub const PolicyMediator = struct {
     }
 
     fn resolveLeaseEnd(
-        self: *const PolicyMediator,
         request: manifest.PermissionRequest,
         grant: UserGrant,
         now_ticks: u64,
     ) u64 {
-        _ = self;
-
         var lease_end: u64 = std.math.maxInt(u64);
         if (request.max_lease_ticks != 0) {
             lease_end = std.math.add(u64, now_ticks, request.max_lease_ticks) catch std.math.maxInt(u64);
@@ -545,12 +540,10 @@ pub const PolicyMediator = struct {
     }
 
     fn denialDecision(
-        self: *const PolicyMediator,
         task: *const task_runtime.TaskRecord,
         request: manifest.PermissionRequest,
         reason: abi.DenialReason,
     ) Decision {
-        _ = self;
         return .{
             .request = request,
             .task_id = task.id,

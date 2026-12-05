@@ -103,7 +103,6 @@ const trace_prime_power_4 = tracePrimePower(4);
 
 // The canonical stream always contains eight little-endian bytes. Each zero
 // suffix byte XORs nothing, so its serial FNV multiplications can be combined.
-// Keep this optimization local to capability tracing and its common small IDs.
 inline fn appendTraceU64(hash: u64, value: u64) u64 {
     if (value == 0) return hash *% trace_prime_power_8;
     if (value <= 0xff) return (hash ^ value) *% trace_prime_power_8;
