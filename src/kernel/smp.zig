@@ -288,7 +288,7 @@ inline fn sendParticipantIpis(self: u8, participants: tlb_request.CpuMask) void 
     }
 }
 
-/// Panic stop: a unicast NMI to every other admitted online CPU, since a
+/// Sends a unicast panic-stop NMI to every other admitted online CPU, since a
 /// spinning CPU may hold IF=0. Processors this kernel never started keep their
 /// firmware state, so no destination shorthand may reach them.
 pub fn stopOtherCpus() void {

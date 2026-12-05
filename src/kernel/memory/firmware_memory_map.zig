@@ -114,7 +114,7 @@ pub fn requireAvailableRamWriteBack(memory_map: handoff.MemoryMap, start: u64, b
     return requireRamSpanWriteBack(memory_map, start, bytes, cache_view, true);
 }
 
-// Reserved loader arenas need positively typed RAM, while the heap additionally
+// Reserved loader arenas need positively typed RAM, while the heap also
 // needs available RAM. Neither API accepts unlisted gaps or unknown reservations.
 pub fn requireRamWriteBack(memory_map: handoff.MemoryMap, start: u64, bytes: u64, cache_view: cache_policy.ValidatedMtrrView) Error!void {
     return requireRamSpanWriteBack(memory_map, start, bytes, cache_view, false);
@@ -251,7 +251,7 @@ pub fn reclaimBootPagingArenas(
         .{ .base = arenas.final_base, .count = arenas.final_pages },
     };
     // The broader admission above establishes complete described RAM and WB.
-    // Retirement additionally needs the original reclaimable loader allocation
+    // Retirement also needs the original reclaimable loader allocation
     // type throughout both full receipts, including the retained final prefix.
     for (info.memoryMap()) |entry| {
         for (arena_runs) |run| {

@@ -1,5 +1,5 @@
 //! A random 256-bit recovery key, encoded as 56 base-32 symbols including a
-//! domain-separated 24-bit typo checksum. These strings are secrets: only the
+//! domain-separated 24-bit typo checksum. These strings are secrets. Only the
 //! trusted input/export owner may retain them; never log or put them in a view.
 const std = @import("std");
 pub const Key = [32]u8;

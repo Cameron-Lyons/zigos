@@ -446,7 +446,7 @@ fn proveIdentityAssertions(durable: *durable_identity.Service, policies: *const 
     try proveUnlockReplay(durable, &graph, authority, request, restored, scratch);
     if (restored and start_generation == 7) {
         // Stop after the catalog reaches disk and before the TPM sees NV_Write.
-        // The harness terminates both VM and emulator here, then boots this disk
+        // The test runner terminates both VM and emulator here, then boots this disk
         // with the old TPM state. No signature or service receipt has escaped.
         const writes = io.nv_writes;
         io.interrupt_nv_write = true;

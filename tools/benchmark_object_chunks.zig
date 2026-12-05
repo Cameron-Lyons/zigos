@@ -144,7 +144,7 @@ noinline fn hashIteration(comptime operation: HashOperation, comptime strategy: 
 }
 
 // Frozen previous hash preparation. Both sides retain the same SHA-256 tags,
-// tree ordering, odd-leaf duplication, and canonical crypto hash primitives.
+// tree ordering, odd-leaf duplication, and canonical crypto hash functions.
 fn previousBlobAddress(payload: []const u8) objects.BlobAddress {
     if (payload.len > objects.MAX_PAYLOAD_BYTES) return module.crypto_hash.zero_digest;
     var refs = @as([objects.MAX_BLOB_CHUNKS]objects.ChunkRef, @splat(objects.ChunkRef{}));

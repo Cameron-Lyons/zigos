@@ -35,7 +35,7 @@ pub const PERSISTENT_STATE_SIZE_CEILING_BYTES: usize = 55_640;
 pub const RESIDENT_STATE_SIZE_CEILING_BYTES: usize = 57_768;
 pub const state_workspace_label = "system-sync";
 /// Placeholder signer for sync state records. Its seed is public and load does
-/// not verify the signature: sync state integrity rests on the measured boot
+/// not verify the signature. Sync state integrity rests on the measured boot
 /// chain and the device's storage volume, not on this signature.
 pub const unauthenticated_state_signer = signing.SignerIdentity{
     .label = "zigos-sync-state",

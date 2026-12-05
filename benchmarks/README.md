@@ -85,10 +85,10 @@ medians, including the shared correctness check:
 | 17 | 53.35 | 44.71 |
 | 88 | 62.79 | 60.76 |
 
-The short-message benefit was 13–18%; the full-length benefit was small and
+The short-message benefit was 13% to 18%; the full-length benefit was small and
 does not establish a stable gain.
 
-A native aarch64 host build instead regressed: staged/direct medians were
+A native aarch64 host build regressed instead. Staged and direct medians were
 20.85/40.44, 20.55/40.52, 21.26/43.34, and 23.36/42.69 ns respectively. This
 optimization is specific to the selected code-generation target; these
 measurements do not establish native x86 hardware or kernel throughput.
@@ -121,8 +121,8 @@ x86-64 floor under Rosetta, Zig 0.17.0 `fast`, measured on 2026-10-09:
 | Terminal stack | 4.94 ns | 3.86 ns |
 
 64-byte declarations showed the same direction. These timings cover hosted
-admission only: physical page preparation is excluded equally, and no complete
-syscall or hardware latency improvement is claimed.
+admission only. Both paths exclude physical page preparation equally, and these
+numbers do not claim a complete syscall or hardware latency improvement.
 
 `zig build text-scanout-benchmark` measures 1280×720 text scanout
 using ordinary host RAM. `full_redraw` alternates every cell's glyph;
@@ -146,7 +146,7 @@ probe-chain entries; both lookup and deletion remain bounded by capacity.
 owner scan with maintained nonempty-queue counts in the same build. Owners
 hold 1, 8, 32, or 63 endpoints. Cases check empty queues, a pending message in
 the last visited endpoint, and send/drain with readiness checks. Both paths pay
-the current send/drain accounting cost, making the scan comparison conservative.
+the current send/drain accounting cost, so the scan comparison is conservative.
 Each result is the median of five 200,000-iteration samples; unexpected
 readiness or message results fail the run.
 
@@ -172,23 +172,23 @@ checksums and call counts. These measurements concern the helpers, including
 barrier overhead, and do not measure complete editor events.
 
 On 2026-10-09, Zig 0.17.0 `fast` measurements on an idle Apple Silicon host
-produced the following medians. The AMD64 comparison uses the same harness
+produced the following medians. The AMD64 comparison uses the same benchmark
 compiled for `x86_64_v3+aes+pclmul+sha` and executed through macOS Rosetta.
 All 51 pairs on each target had identical call counts and checksums, also
-matching across targets. Values are original iterator → current helper in
+matching across targets. Values show original iterator to current helper in
 nanoseconds per call.
 
 | Chained cursor trace | Native Apple Silicon | AMD64 through Rosetta |
 | --- | ---: | ---: |
-| ASCII right | 1072.57 → 1.61 | 1449.77 → 2.53 |
-| ASCII left | 1076.74 → 1.52 | 1422.12 → 1.95 |
-| CRLF ASCII right | 1077.27 → 20.80 | 1452.63 → 28.69 |
-| CRLF ASCII left | 1089.74 → 21.03 | 1444.74 → 28.05 |
-| Mixed Unicode right | 3295.40 → 1302.81 | 2972.41 → 1228.41 |
-| Mixed Unicode left | 3263.31 → 1451.56 | 2977.53 → 1368.87 |
+| ASCII right | 1072.57 to 1.61 | 1449.77 to 2.53 |
+| ASCII left | 1076.74 to 1.52 | 1422.12 to 1.95 |
+| CRLF ASCII right | 1077.27 to 20.80 | 1452.63 to 28.69 |
+| CRLF ASCII left | 1089.74 to 21.03 | 1444.74 to 28.05 |
+| Mixed Unicode right | 3295.40 to 1302.81 | 2972.41 to 1228.41 |
+| Mixed Unicode left | 3263.31 to 1451.56 | 2977.53 to 1368.87 |
 
-Guaranteed Unicode fallback rows changed by −0.20% to +1.19% on native Apple
-Silicon and −0.43% to +1.31% through Rosetta. The shortest ASCII paths approach
+Guaranteed Unicode fallback rows changed by -0.20% to +1.19% on native Apple
+Silicon and -0.43% to +1.31% through Rosetta. The shortest ASCII paths approach
 the shared barrier and loop overhead. These results do not establish complete
 editor-event latency or performance on native AMD64 hardware. To reproduce the
 AMD64 comparison on macOS, compile both modules with the same explicit target
@@ -213,8 +213,8 @@ checksums. On 2026-10-09, using the same Zig 0.17.0 `fast` build on an Apple
 Silicon host, middle-of-document downward row movement changed from 341.10 to
 116.08 ns for ASCII and 9732.43 to 3683.02 ns for Unicode with initial columns;
 retained columns changed from 231.78 to 116.66 ns and 6495.60 to 3183.63 ns.
-Upward movement still traverses preceding rows: 47 of 48 pairs were faster in
-that run, with retained-column Unicode Up at the document end 3.2% slower.
+Upward movement still traverses preceding rows. 47 of 48 pairs were faster in
+that run, while retained-column Unicode Up at the document end was 3.2% slower.
 These hosted results are informational, not kernel latency thresholds.
 
 The text-layout case locates, moves, and relocates the caret in a full 512-byte
@@ -241,38 +241,39 @@ cases check the live guards after timing.
 
 The allocator retains eight exact magazine sizes through four KiB. Shared free
 lists now use twenty additional floor-log2 size ranges and a 32-bit nonempty
-bitmap, allowing larger requests to skip smaller and empty ranges. The starting
+bitmap so larger requests skip smaller and empty ranges. The starting
 range still checks each span's exact length; larger allocations keep their
 granule-aligned requested size rather than rounding to the range boundary.
 
 Matched measurements on 2026-10-09 compiled the previous and current allocator
-with the same final harness and Zig 0.17.0 `fast` settings in both modules.
+with the same final benchmark and Zig 0.17.0 `fast` settings in both modules.
 The following ranges span three paired runs of their five-sample medians,
 executing `x86_64_v3+aes+pclmul+sha` macOS binaries through Rosetta:
 
 | Workload | Previous (ns/iteration) | Current (ns/iteration) |
 | --- | ---: | ---: |
-| `hot_reuse` | 20.42–20.84 | 20.51–20.74 |
-| `fragmented_fit` | 20.35–20.42 | 20.35–20.38 |
-| `fragmented_exhausted` | 30.40–30.42 | 30.48–31.38 |
-| `page_batches` | 19930.23–22187.50 | 21268.75–21559.38 |
-| `cached_pressure` | 412.04–417.35 | 429.73–431.56 |
-| `large_fragmented_fit` | 2997.50–3041.44 | 37.61–38.05 |
-| `large_fragmented_exhausted` | 2982.08–3058.83 | 26.27–26.33 |
+| `hot_reuse` | 20.42 to 20.84 | 20.51 to 20.74 |
+| `fragmented_fit` | 20.35 to 20.42 | 20.35 to 20.38 |
+| `fragmented_exhausted` | 30.40 to 30.42 | 30.48 to 31.38 |
+| `page_batches` | 19930.23 to 22187.50 | 21268.75 to 21559.38 |
+| `cached_pressure` | 412.04 to 417.35 | 429.73 to 431.56 |
+| `large_fragmented_fit` | 2997.50 to 3041.44 | 37.61 to 38.05 |
+| `large_fragmented_exhausted` | 2982.08 to 3058.83 | 26.27 to 26.33 |
 
-All seven checksums matched in every pair. Large fragmented searches improved
-substantially, while hot reuse was essentially unchanged. Page batches were
-6.7% and 8.2% slower in two pairs and 4.1% faster in the third; cached pressure
-was 3.0–4.6% slower in all three. Array metadata grew from 102,418 to 102,456
-bytes, with another four scalar bytes for the bitmap. These results show the
-large-search benefit and its common-workload costs; they do not establish a
-general allocation-throughput gain, hardware latency or a kernel threshold.
+All seven checksums matched in every pair. Large fragmented searches dropped
+from roughly 3,000 ns to under 40 ns, while hot reuse stayed within 0.2 ns.
+Page batches were 6.7% and 8.2% slower in two pairs and 4.1% faster in the
+third; cached pressure was 3.0% to 4.6% slower in all three. Array metadata
+grew from 102,418 to 102,456 bytes, with another four scalar bytes for the
+bitmap. These results show the large-search benefit and its common-workload
+costs; they do not establish a general allocation-throughput gain, hardware
+latency or a kernel threshold.
 
 The same paired native aarch64 host builds measured large fits at
-2694.80–2719.72 versus 28.02–29.22 ns and exhausted searches at
-2725.08–2774.79 versus 17.85–18.94 ns. ARM page batches were slower in all three
-pairs, by 2.6–41.8%, and other common workloads varied substantially. The cause
-of that variation was not measured.
+2694.80 to 2719.72 versus 28.02 to 29.22 ns and exhausted searches at
+2725.08 to 2774.79 versus 17.85 to 18.94 ns. ARM page batches were slower in
+all three pairs, by 2.6% to 41.8%, and other common workloads varied across
+runs. The cause of that variation was not measured.
 
 `zig build scheduler-wake-benchmark` measures repeated event wakes through
 the real scheduler and task runtime, with one task and all 128 task slots.
@@ -292,7 +293,7 @@ index probe. Stale handles still refresh through the index. All four result
 checksums matched; these timings are informational and do not establish
 hardware wake latency or a kernel regression threshold. These earlier measurements
 precede the balanced warmup and monotonic sample-clock correction; recapture both
-revisions with the current harness before comparing new timings with this table.
+revisions with the current benchmark before comparing new timings with this table.
 
 | Workload | Before | After | Reduction |
 | --- | ---: | ---: | ---: |
@@ -373,9 +374,9 @@ pointer controls run outside the timed samples. Runtime input barriers preserve
 normal admission; timed status, byte-count, output and checksum checks remain
 included, along with loop overhead. Endpoint timings include payload staging.
 
-Each workload runs seven samples after warmup: 100,000 iterations normally,
-and 50,000 for shared-memory mapping to stay inside its bounded virtual aperture.
-Compact and
+Each workload runs seven samples after warmup. Most workloads run 100,000
+iterations, while shared-memory mapping runs 50,000 iterations to stay inside
+its bounded virtual aperture. Compact and
 explicit detailed dispatch alternate order; their checksums must agree. Endpoint
 rows report both the whole send/receive pair and its mean cost per dispatch;
 they do not isolate send from receive. The detailed success path includes
@@ -384,7 +385,7 @@ Use `-- --seed=0x1e22b6d03db41815` to reproduce the default runtime seed.
 
 On 2026-10-11, Zig 0.17.0 `fast`, the selected AMD64 CPU floor executed through
 Rosetta on Apple Silicon. Three balanced process runs per version compared the
-same frozen harness before and after routing lookup reuse, direct sealed-slot
+same frozen benchmark before and after routing lookup reuse, direct sealed-slot
 receive and conditional capability staging. Medians of the three process
 medians, in nanoseconds per complete compact send/receive pair:
 
@@ -408,13 +409,12 @@ returns unavailable before port publication; its timing cannot substitute for
 successful native syscall latency. The QEMU kernel benchmark and integration
 checks remain required validation gates.
 
-
 The additional `endpoint_prefilled_pair_*` cases move complete source payload
 initialization outside clocks. Each nonempty timed pair poisons the receiving
 buffer's first and last bytes and requires both to be restored by the actual
 receive. Correlation, ticks and caller still vary; full payload validation and
 all original dynamic payload cases remain. Timings include the two canary
-writes/checks and the actual syscall staging copies. The same expanded harness
+writes/checks and the actual syscall staging copies. The same expanded benchmark
 was compiled against preserved pre-optimization sources and optimized sources;
 three alternating process pairs produced these compact medians:
 
@@ -426,7 +426,7 @@ three alternating process pairs produced these compact medians:
 
 All 840 raw samples matched checksums and dispatch counts across versions and
 strategies. In the optimized run, the regenerated 88-byte pair cost about 347 ns
-and its prefilled counterpart about 270 ns: that difference includes source
+and its prefilled counterpart cost about 270 ns. That difference includes source
 byte generation and the different canary checks, so it is not a copy-only
 measurement. Prefilled 17 and 88-byte results are close; no stable ordering
 between them is claimed. Further copy or request-admission changes need a
@@ -450,16 +450,16 @@ the canonical 107-byte stream and trace identity remain exact. Paired transactio
 tests preserve admission error order and rollback; an independent byte-stream
 oracle checks integer boundaries, randomized records and explicit trace overrides.
 
-On 2026-10-11, the same Zig/AMD64/Rosetta setup and frozen 13-workload harness
+On 2026-10-11, the same Zig/AMD64/Rosetta setup and frozen 13-workload benchmark
 produced these medians from three alternating baseline/optimized process pairs.
 Times cover the entire successful operation cycle, including timed validation
 and loop overhead; they do not isolate individual mint, MOVE or revoke latency.
 
 | Cycle | Compact before (ns) | Compact after (ns) | Reduction | Detailed before (ns) | Detailed after (ns) | Reduction |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Mint → revoke | 716.08 | 698.61 | 2.44% | 775.40 | 761.16 | 1.84% |
-| Mint → MOVE → revoke | 1503.42 | 1415.92 | 5.82% | 1597.33 | 1510.61 | 5.43% |
-| Shared-memory map → unmap | 189.79 | 190.11 | −0.17% | 242.61 | 242.68 | −0.03% |
+| Mint, revoke | 716.08 | 698.61 | 2.44% | 775.40 | 761.16 | 1.84% |
+| Mint, MOVE, revoke | 1503.42 | 1415.92 | 5.82% | 1597.33 | 1510.61 | 5.43% |
+| Shared-memory map, unmap | 189.79 | 190.11 | -0.17% | 242.61 | 242.68 | -0.03% |
 
 All 1,092 raw samples across the six processes matched per-workload,
 per-strategy checksums and actual dispatch counts. Query and endpoint controls

@@ -134,7 +134,7 @@ pub fn run(manager: anytype) !void {
             return err;
         };
         // Ownership scenarios end at their terminal marker. Running subsequent
-        // document/sync fixtures races the harness stop and unpredictably grows
+        // document/sync fixtures races the runner stop and unpredictably grows
         // the retained catalog used by the next ownership boot.
         const x86 = @import("../../../arch/x86.zig");
         x86.cli();

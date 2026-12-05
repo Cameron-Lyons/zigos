@@ -230,7 +230,7 @@ pub const Catalog = struct {
     }
 
     /// Registers build-inspected archive metadata after rechecking bytes, digest, and launch contract.
-    /// Only the kernel's own generated archive artifact for the bundle is admitted: the
+    /// Only the kernel's own generated archive artifact for the bundle is admitted. The
     /// measured kernel image authenticates it in place of a publisher signature. Any
     /// other image must arrive signed through `register` or `registerEmbeddedArtifact`.
     pub fn registerBuildValidatedArtifact(

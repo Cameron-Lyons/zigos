@@ -91,7 +91,7 @@ SYMBOL(zigos_xstate_host_roundtrip):
 
 // Emit, but never execute, both production owner-switch sequences. Hosted
 // tests inspect these exact macros to catch privileged control instructions
-// returning to the prepared path while ensuring all three state operations
+// returning to the prepared path and verify that all three state operations
 // are retained. The ordinary sequence must keep its early-entry safeguards.
 .purgem XSAVE_STATE
 .purgem XSAVE_FULL_STATE

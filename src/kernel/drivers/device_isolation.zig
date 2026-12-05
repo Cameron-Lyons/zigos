@@ -53,7 +53,7 @@ pub fn routeInterrupt(device: pci.PCIDevice, vector: u8, target: MessageTarget) 
 /// Stop message signalling and drop the remapped route, so containment leaves
 /// no live interrupt path and a later activation can route the device again.
 /// Callers revoke bus mastering first. The route is dropped even if the
-/// capability writes fail: a cleared entry blocks any further message.
+/// capability writes fail. A cleared entry blocks any further message.
 pub fn revokeInterrupt(device: pci.PCIDevice) void {
     pci.disableMessageInterrupts(device) catch {};
     intel_vtd.clearInterruptRoute(device) catch {};

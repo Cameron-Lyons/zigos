@@ -1,7 +1,7 @@
-# Intel RNUC15CRSU7 Authenticated Hardware Proof Bundle
+# Intel RNUC15CRSU7 authenticated hardware proof bundle
 
 This bundle is the real-machine release proof for the first hardware target.
-It is fail-closed: the normal checker rejects a bundle unless the caller
+It is fail-closed. The normal checker rejects a bundle unless the caller
 supplies a fresh external challenge, a separately installed hardware verifier,
 and a separately distributed release verifier. Each exact executable must
 match its independently supplied SHA-256 pin.
@@ -136,13 +136,13 @@ production_role=verified
 verification_role=verified
 ```
 
-The verifier is responsible for cryptographically validating both hardware
-quotes, signatures, nonce binding, device root, and role measurements before
-returning the assertion. The checker requires an absolute, executable,
-non-symlink verifier path outside the bundle. Its actual digest must equal
-`ZIGOS_HARDWARE_PROOF_VERIFIER_SHA256`; this expected digest is supplied by
-release policy outside the proof bundle. The expected fresh nonce is likewise
-supplied out of band through `ZIGOS_HARDWARE_PROOF_EXPECTED_NONCE`.
+The verifier validates both hardware quotes, signatures, nonce binding, device
+root, and role measurements before returning the assertion. The checker requires
+an absolute, executable, non-symlink verifier path outside the bundle. Its
+actual digest must equal `ZIGOS_HARDWARE_PROOF_VERIFIER_SHA256`; release policy
+supplies this expected digest outside the proof bundle. Release policy also
+supplies the expected fresh nonce out of band through
+`ZIGOS_HARDWARE_PROOF_EXPECTED_NONCE`.
 
 ## Production checkpoint and ordering
 
@@ -166,7 +166,7 @@ text never satisfies a requirement.
 Obtain a fresh 32-byte challenge from the external verifier or release
 orchestrator, then complete the phase-A `release-bundle-check` ceremony in
 `README.md` once, using a strictly increasing sequence for the newly generated
-candidate. When it returns, the authenticated candidate is frozen: do not run
+candidate. When it returns, the authenticated candidate is frozen. Do not run
 the generator, finalizer, reproducibility checker, or `release-bundle-check`
 again. Prepare the proof skeleton from those existing artifacts:
 
@@ -184,8 +184,8 @@ verification are phase A; after preparation, keep the release bundle and exact
 hardware-proof directory, then run the final verify-only
 `release-security-gate` without regenerating authenticated inputs.
 
-`--build` remains a one-command phase-A alternative when no candidate exists:
-it runs `release-bundle-check` before preparing the skeleton and requires all
+`--build` remains a one-command phase-A alternative when no candidate exists.
+It runs `release-bundle-check` before preparing the skeleton and requires all
 root, policy, state, verifier, signer, sequence, and expiry inputs documented in
 `README.md`. If that alternative is used, its output is the frozen candidate;
 never follow it with a second generation or finalization command.
@@ -219,6 +219,6 @@ Pass that same directory to the final seal as
 different default proof directory for the candidate.
 
 Without all eight external values, normal validation fails. The repository
-self-test uses an explicitly configured local verifier solely to exercise pass
-and adversarial paths; it is not accepted by the release workflow unless its
-digest is deliberately supplied by that test invocation.
+self-test uses an explicitly configured local verifier only to exercise pass
+and adversarial paths; the release workflow rejects it unless that test
+invocation supplies its digest.

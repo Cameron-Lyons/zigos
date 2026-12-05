@@ -1,5 +1,5 @@
-//! Public, canonical assertion bytes. Decoding is not signature verification:
-//! the relying party must verify against its independently registered public key.
+//! Public, canonical assertion bytes. Decoding is not signature verification.
+//! The relying party must verify against its independently registered public key.
 const std = @import("std");
 pub const MAX_BYTES = 380;
 pub const Error = error{InvalidIdentityAssertion};

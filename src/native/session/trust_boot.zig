@@ -130,7 +130,7 @@ pub const TrustBoot = struct {
         return self.recordMeasurementComparison(&boot);
     }
 
-    /// Hashes every boot artifact once, recording the same digests in the boot
+    /// Hashes every boot artifact once and records the same digests in the boot
     /// record and in the expected manifest that the snapshot is checked against.
     fn measureProductionArtifacts(
         self: *const TrustBoot,

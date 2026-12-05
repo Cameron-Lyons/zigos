@@ -1,4 +1,4 @@
-//! Bounded authenticated transport encryption using the pinned Zig primitives.
+//! Bounded authenticated transport encryption using the pinned Zig crypto library.
 //! XChaCha20-Poly1305 permits fresh random 192-bit nonces for each packet.
 //! https://doc.libsodium.org/secret-key_cryptography/aead/chacha20-poly1305/xchacha20-poly1305_construction
 const std = @import("std");
@@ -25,7 +25,7 @@ const Random = struct {
 
 // Public metadata is a KDF context, never the secret input. These keys are local
 // session secrets; sharing them with a remote peer requires an authenticated
-// key-establishment protocol, which this primitive does not claim to provide.
+// key-establishment protocol, which this module does not provide.
 pub fn freshKey(context: hash.Digest) Error!Key {
     var secret: Key = undefined;
     defer std.crypto.secureZero(u8, &secret);

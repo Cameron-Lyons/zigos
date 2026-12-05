@@ -134,7 +134,7 @@ pub fn run() void {
     if (readUserWord(&lifetime.spaces[1], peer_virtual) != SHARED_WORD or
         physicalWord(object.page_base).* != SHARED_WORD) probe.fail("shared writable coherence");
 
-    // The actual private-page snapshot primitive copies the full source page.
+    // Private-page snapshot mapping copies the full source page.
     // Its lifetime belongs to this root, independently of the shared object.
     paging.mapOwnedUserPageFromPhysical(&lifetime.spaces[2], SNAPSHOT_ADDRESS, object.page_base, .{ .writable = false }) catch
         probe.fail("shared private snapshot");
@@ -274,7 +274,7 @@ fn provePrivateWriteBatch() void {
         probe.fail("private batch unchanged preparation");
     endWriteBatchObservation(0);
 
-    // The single-page hardware-fault primitive retains its immediate barrier.
+    // Single-page hardware-fault promotion retains its immediate barrier.
     beginWriteBatchObservation(&space, 0b11111);
     if (!(paging.promoteOwnedUserPageForWrite(&space, BATCH_ADDRESS + 2 * PAGE_BYTES) catch
         probe.fail("private immediate promotion"))) probe.fail("private immediate transition");

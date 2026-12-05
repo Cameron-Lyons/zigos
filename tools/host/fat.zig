@@ -2,7 +2,7 @@
 //!
 //! Boot media only needs a handful of 8.3-named files in a fresh volume, so
 //! this builds the whole image in memory instead of driving external FAT
-//! tools. Output depends only on the inputs: the volume serial is zero and
+//! tools. Output depends only on the inputs. The volume serial is zero and
 //! every timestamp comes from the caller's epoch.
 
 const std = @import("std");

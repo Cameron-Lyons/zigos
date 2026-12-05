@@ -130,7 +130,7 @@ pub fn probeMemoryBars(dev: PCIDevice) BarProbeError![6]BarAperture {
 
 pub const BarAdmissionError = BarProbeError || error{ BusMasteringNotRevoked, BarUnmappable };
 
-/// Admit the memory BAR0 aperture a driver maps: bus mastering must already be
+/// Admit the memory BAR0 aperture a driver maps. Bus mastering must already be
 /// revoked, and the sized aperture must match the decoded BAR0 address and
 /// cover at least `min_bytes`. Only BAR0 (with BAR1 for a 64-bit BAR0) is sized.
 pub fn admitMemoryBar0(dev: PCIDevice, min_bytes: u64) BarAdmissionError!BarAperture {

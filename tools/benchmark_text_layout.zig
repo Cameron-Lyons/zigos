@@ -362,7 +362,7 @@ fn requireEquivalentBoundaries(documents: *[3][DOCUMENT_BYTES]u8) !void {
                 }
             }
         }
-        // Check each intermediate chained movement, not just a final sum.
+        // Check each intermediate chained movement in addition to the final sum.
         inline for (.{ BoundaryOperation.next, BoundaryOperation.previous }) |operation| {
             var offset: usize = if (operation == .next) 0 else text.len;
             while (if (operation == .next) offset < text.len else offset != 0) {
