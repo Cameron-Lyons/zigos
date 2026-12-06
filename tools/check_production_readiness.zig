@@ -287,6 +287,11 @@ const SourceBan = struct {
 
 const RETIRED_PATHS = [_]struct { path: []const u8, reason: []const u8 }{
     .{ .path = "src/kernel/drivers/vga.zig", .reason = "the early console must not restore the legacy VGA text driver" },
+    .{ .path = "src/native/policy/enterprise_management.zig", .reason = "policy decisions must stay on the signed Directory path instead of a separate enterprise-management module" },
+    .{ .path = "src/native/policy/policy_example_enforcement.zig", .reason = "test-only policy modules must not return beside the production decide() path" },
+    .{ .path = "src/native/kernel_api/syscall_abi.zig", .reason = "syscall wire types must stay on the single ABI surface instead of a parallel syscall_abi module" },
+    .{ .path = "src/native/kernel_api/kernel_operation_descriptor.zig", .reason = "operation metadata projections must not return beside the single syscall dispatch path" },
+    .{ .path = "src/native/task/userspace_contract_registry.zig", .reason = "userspace contract registries must not return beside the single dispatch and wire surface" },
 };
 
 const RETIRED_SOURCES = [_]SourceBan{
@@ -613,6 +618,11 @@ const RETIRED_SOURCES = [_]SourceBan{
         .paths = &.{"src/native/kernel_api/device_broker.zig"},
         .snippets = &.{ "publishAtaController", "HostedAtaControllerState", "storage_driver_protocol" },
         .reason = "the device broker must not reintroduce the retired ATA broker",
+    },
+    .{
+        .paths = &.{"src/native/drivers/bootstrap_driver_port.zig"},
+        .snippets = &.{"attachPublishedStorageBackend(publication, publication.backend"},
+        .reason = "sealed storage attach must not republish the raw NVMe backend after claim",
     },
     .{
         .paths = &.{"src/native/"},
@@ -2045,6 +2055,43 @@ test "retired source bans flag each reintroduced snippet" {
     try checkRetiredSource(allocator, &restored, ban, .{ .path = "fixture.zig", .text = "io.outb(PIT_CHANNEL0, 0);\n" });
     try std.testing.expectEqual(@as(usize, 2), restored.items.len);
     try std.testing.expect(common.errorContains(restored.items, "fixture ban"));
+}
+
+test "retired dual-path and sealed-storage bans stay registered" {
+    var arena_state = std.heap.ArenaAllocator.init(std.testing.allocator);
+    defer arena_state.deinit();
+    const allocator = arena_state.allocator();
+
+    const required_paths = [_][]const u8{
+        "src/native/policy/enterprise_management.zig",
+        "src/native/policy/policy_example_enforcement.zig",
+        "src/native/kernel_api/syscall_abi.zig",
+        "src/native/kernel_api/kernel_operation_descriptor.zig",
+        "src/native/task/userspace_contract_registry.zig",
+    };
+    for (required_paths) |path| {
+        var found = false;
+        for (RETIRED_PATHS) |retired| {
+            if (std.mem.eql(u8, retired.path, path)) {
+                found = true;
+                break;
+            }
+        }
+        try std.testing.expect(found);
+    }
+
+    const ban: SourceBan = .{
+        .paths = &.{"src/native/drivers/bootstrap_driver_port.zig"},
+        .snippets = &.{"attachPublishedStorageBackend(publication, publication.backend"},
+        .reason = "sealed storage attach must not republish the raw NVMe backend after claim",
+    };
+    var restored = std.ArrayList([]const u8).empty;
+    try checkRetiredSource(allocator, &restored, ban, .{
+        .path = "src/native/drivers/bootstrap_driver_port.zig",
+        .text = "return attachPublishedStorageBackend(publication, publication.backend.?);\n",
+    });
+    try std.testing.expectEqual(@as(usize, 1), restored.items.len);
+    try std.testing.expect(common.errorContains(restored.items, "republish the raw NVMe backend"));
 }
 
 test "source scopes skip missing files but require directory trees" {
