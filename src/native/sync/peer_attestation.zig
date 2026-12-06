@@ -13,7 +13,7 @@ pub const Requirement = union(enum) {
 };
 const HEADER = 26;
 const CHUNK = peer.MAX_PAYLOAD - HEADER;
-const PARTS = std.math.divCeil(usize, wire.MAX_BYTES, CHUNK) catch unreachable;
+const PARTS = (wire.MAX_BYTES + (CHUNK - 1)) / CHUNK;
 const Phase = enum { receiving_challenge, quoting, responding, proved, receiving_response, verified, closed };
 
 pub const Exchange = struct {
@@ -211,7 +211,7 @@ pub const Exchange = struct {
             return;
         }
         if ((kind != 1 or self.phase != .receiving_challenge) and (kind != 2 or self.phase != .receiving_response)) return error.InvalidAttestationWire;
-        if (total == 0 or total > wire.MAX_BYTES or count != (std.math.divCeil(usize, total, CHUNK) catch unreachable) or index >= count) return error.InvalidAttestationWire;
+        if (total == 0 or total > wire.MAX_BYTES or count != (total + (CHUNK - 1)) / CHUNK or index >= count) return error.InvalidAttestationWire;
         const start = @as(usize, index) * CHUNK;
         const length = @min(CHUNK, total - start);
         if (data.len != HEADER + length) return error.InvalidAttestationWire;

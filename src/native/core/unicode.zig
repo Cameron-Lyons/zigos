@@ -1,4 +1,5 @@
 const std = @import("std");
+const native_util = @import("util.zig");
 const table = @embedFile("unicode_data/properties.bin");
 pub const VERSION = "18.0.0";
 
@@ -94,7 +95,7 @@ pub const Iterator = struct {
     // UAX #29 revision 49 extended grapheme rules, GB3..GB999. Each scalar
     // is visited once; prefix state covers Indic links, emoji ZWJ and RI pairs.
     pub fn next(self: *Iterator) ?Cluster {
-        return self.nextMode(false) catch unreachable;
+        return self.nextMode(false) catch |err| native_util.impossibleByInvariantError("non-strict grapheme iteration never rejects text", err);
     }
 
     fn nextMode(self: *Iterator, comptime strict: bool) error{InvalidText}!?Cluster {

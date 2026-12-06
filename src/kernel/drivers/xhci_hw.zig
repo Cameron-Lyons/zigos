@@ -295,7 +295,7 @@ fn resetControllerRuntimeState() void {
 }
 
 inline fn keyboardReports() *xhci.BootKeyboardReportPublisher {
-    return active_keyboard_reports orelse unreachable;
+    return active_keyboard_reports orelse @panic("xhci keyboard reports require an active publisher");
 }
 
 pub fn probe(device_info: pci.PCIDevice) Error!void {

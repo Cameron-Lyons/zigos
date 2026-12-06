@@ -359,12 +359,12 @@ pub fn sendPayload(destination: [6]u8, payload: []const u8) bool {
         destination,
         controller.mac,
         payload,
-    ) catch unreachable;
+    ) catch return false;
 
     const descriptor: *volatile i225_tx.Descriptor = @ptrFromInt(
         controller.tx_descriptor.offset(descriptor_index * i225_tx.DESCRIPTOR_BYTES).alias,
     );
-    descriptor.* = i225_tx.submissionDescriptor(buffer_address.physical, frame_len) catch unreachable;
+    descriptor.* = i225_tx.submissionDescriptor(buffer_address.physical, frame_len) catch return false;
     publishDescriptor();
     controller.writeReg32(REG_TDT0, controller.tx_queue.tail);
     return true;
