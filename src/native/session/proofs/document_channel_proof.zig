@@ -1,4 +1,5 @@
 const std = @import("std");
+const native_util = @import("../../core/util.zig");
 const abi = @import("../../core/abi.zig");
 const mailbox_abi = @import("../../task/userspace_bootstrap_mailbox.zig");
 const protocol = @import("../../../userspace/document_protocol.zig");
@@ -221,7 +222,7 @@ fn awaitPicker(manager: anytype, prepared: PreparedEditor, text: []const u8, cur
         if (state.ui_cursor == cursor and state.ui_presented_revision == state.ui_state_revision and
             std.mem.eql(u8, &state.ui_text_digest, &protocol.digest(text)))
         {
-            const first = std.mem.indexOfScalar(u8, text, '\n') orelse unreachable;
+            const first = std.mem.indexOfScalar(u8, text, '\n') orelse native_util.impossibleByInvariant("picker page text retains a newline separator");
             if (!framebuffer.verifyText(0, 5, text[0..first])) return error.PickerPagePixelsMissing;
             return;
         }

@@ -15,6 +15,7 @@ const userspace_bootstrap_mailbox = @import("../../task/userspace_bootstrap_mail
 const userspace_loader = @import("../../task/userspace_loader.zig");
 const userspace_scheduler = @import("../../task/userspace_scheduler.zig");
 const task_runtime = @import("../../task/task_runtime.zig");
+const native_util = @import("../../core/util.zig");
 const task_runtime_service = @import("../../task/task_runtime_service.zig");
 const network_policy = @import("../../sync/network_policy.zig");
 const table_backing = @import("../../core/table_backing.zig");
@@ -222,7 +223,7 @@ pub fn runFreestandingAndPrint(
 fn sharedDirectoryRangeReclamation() bool {
     if (builtin.target.os.tag != .freestanding) return true;
     var space = paging.createUserAddressSpace() catch return false;
-    defer paging.destroyUserAddressSpace(&space) catch unreachable;
+    defer paging.destroyUserAddressSpace(&space) catch |err| native_util.bootProofFailure("shared directory range reclamation destroy", err);
     const retired_start = 0x4000_0000;
     const survivor_start = 0x4200_0000;
     const huge_bytes = 0x20_0000;
@@ -611,7 +612,7 @@ test "GP proof frame baseline includes owned shared memory retirement after exec
         fn release(raw: *anyopaque, address: u64, count: u32) void {
             const self: *@This() = @ptrCast(@alignCast(raw));
             std.debug.assert(std.mem.allEqual(u8, bytes(raw, address, count).?, 0));
-            self.allocator.release(.{ .base = address - physical_base, .count = count }) catch unreachable;
+            self.allocator.release(.{ .base = address - physical_base, .count = count }) catch |err| native_util.bootProofFailure("negative proof frame release", err);
             self.releases += 1;
         }
     };

@@ -9,6 +9,7 @@ const pasteboard = @import("../services/secure_pasteboard.zig");
 const protocol = @import("../../userspace/clipboard_protocol.zig");
 const timer = @import("../../kernel/timer/timer.zig");
 const table_backing = @import("../core/table_backing.zig");
+const native_util = @import("../core/util.zig");
 pub const MAX_CHANNELS = 4;
 pub const DISPATCH_BUDGET = 2;
 pub const GESTURE_TICKS = 5 * timer.TICKS_PER_SECOND;
@@ -110,7 +111,7 @@ pub const Sessions = struct {
             .label = "clipboard-client",
             .flags = .{ .local_only = true },
         }, now);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now) catch |err| native_util.impossibleByInvariantError("clipboard client endpoint create rollback retires the minted endpoint", err);
         const server = try kernel.endpointCreate(.{
             .header = port.makeHeader(.endpoint_create, owner.id),
             .authority_capability_id = executor.resolveMailboxAuthorities(owner, manager.capabilityTablePtr(), now).bootstrap_capability_id,
@@ -118,7 +119,7 @@ pub const Sessions = struct {
             .label = "clipboard-service",
             .flags = .{ .local_only = true, .service_port = true },
         }, now);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now) catch |err| native_util.impossibleByInvariantError("clipboard server endpoint create rollback retires the minted endpoint", err);
         _ = try kernel.endpointConnect(.{
             .header = port.makeHeader(.endpoint_connect, task_id),
             .endpoint_capability_id = client.capability_id,
