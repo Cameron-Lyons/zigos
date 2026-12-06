@@ -7,6 +7,7 @@ const mailbox = @import("../task/userspace_bootstrap_mailbox.zig");
 const ipc = @import("document_save_ipc.zig");
 const storage_service = @import("storage_service.zig");
 const workspace = @import("workspace.zig");
+const native_util = @import("../core/util.zig");
 
 pub const OpenRequest = struct {
     authority: storage_service.AuthorityContext,
@@ -56,7 +57,7 @@ pub const Channel = struct {
             .label = "document-client",
             .flags = .{ .local_only = true },
         }, now_ticks);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now_ticks) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now_ticks) catch |err| native_util.impossibleByInvariantError("document client endpoint create rollback retires the minted endpoint", err);
         const server = try kernel.endpointCreate(.{
             .header = component_port.makeHeader(.endpoint_create, core.task_id),
             .authority_capability_id = request.server_bootstrap_capability_id,
@@ -64,7 +65,7 @@ pub const Channel = struct {
             .label = "document-service",
             .flags = .{ .local_only = true, .service_port = true },
         }, now_ticks);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now_ticks) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now_ticks) catch |err| native_util.impossibleByInvariantError("document server endpoint create rollback retires the minted endpoint", err);
         _ = try kernel.endpointConnect(.{
             .header = component_port.makeHeader(.endpoint_connect, task.id),
             .endpoint_capability_id = client.capability_id,

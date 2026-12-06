@@ -6,6 +6,7 @@ const TEST_ROOTS = [_][]const u8{
     "tools/check_kernel_benchmarks.zig",
     "tools/check_kernel_roles.zig",
     "tools/check_production_readiness.zig",
+    "tools/check_product_unreachable.zig",
     "tools/check_spec_coverage.zig",
     "src/check_release_security_gate.zig",
     "src/native_host_test.zig",

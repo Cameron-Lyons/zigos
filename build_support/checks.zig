@@ -19,11 +19,19 @@ pub fn addCheckSteps(
     const zig_test_roots_step = b.step("test-roots", "Check that Zig test-bearing files are reachable from build test roots");
     zig_test_roots_step.dependOn(&zig_test_roots_cmd.step);
 
+    const product_unreachable_cmd = addHostToolRun(b, optimize, "check-product-unreachable", "tools/check_product_unreachable.zig");
+    const product_unreachable_test_cmd = addHostToolTestRun(b, optimize, "check-product-unreachable-tests", "tools/check_product_unreachable.zig");
+    const product_unreachable_step = b.step("product-unreachable-check", "Freeze product-path catch/orelse unreachable debt and keep cleaned surfaces at zero");
+    product_unreachable_step.dependOn(&product_unreachable_cmd.step);
+    product_unreachable_step.dependOn(&product_unreachable_test_cmd.step);
+
     const host_tests_step = b.step("host-tests", "Run host-side unit tests for native logic and userspace runtime");
     const host_tool_tests = host_tools.addTests(b, optimize);
     b.step("host-tool-tests", "Test native file, release, hardware, QEMU and peer relay utilities").dependOn(&host_tool_tests.step);
     host_tests_step.dependOn(&host_tool_tests.step);
     host_tests_step.dependOn(&zig_test_roots_cmd.step);
+    host_tests_step.dependOn(&product_unreachable_cmd.step);
+    host_tests_step.dependOn(&product_unreachable_test_cmd.step);
     host_tests_step.dependOn(&test_artifacts.run_host_tests.step);
     host_tests_step.dependOn(&test_artifacts.run_userspace_runtime_tests.step);
     const production_boot_log_checker_cmd = host_tools.addRun(b, "test-production-boot-log-checker");

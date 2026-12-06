@@ -13,6 +13,7 @@ const objects = @import("../../storage/object_store.zig");
 const ids = @import("../../core/ids.zig");
 const handoff = @import("../../../kernel/boot/handoff.zig");
 const console = @import("../../../kernel/utils/console.zig");
+const native_util = @import("../../core/util.zig");
 const auth: tpm.Key = @splat(0xbd);
 const parent_handle = 0x8100_7080;
 const object_id = 0x708_0001;
@@ -317,7 +318,7 @@ fn proveQuoteWorker(manager: anytype, io: anytype, parent: tpm.PersistentParent,
     const interface = worker.interface();
     defer {
         interface.operations.quiesce(interface.context);
-        worker.deinit() catch unreachable;
+        worker.deinit() catch |err| native_util.bootProofFailure("tpm2 quote worker deinit", err);
     }
     // Boot verification may run with timer interrupts disabled. Match the
     // trusted-input proof's elapsed invariant clock, expressed in service ticks.

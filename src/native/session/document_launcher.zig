@@ -11,6 +11,7 @@ const documents = @import("document_sessions.zig");
 const storage_service = @import("../storage/storage_service.zig");
 const workspace = @import("../storage/workspace.zig");
 const table_backing = @import("../core/table_backing.zig");
+const native_util = @import("../core/util.zig");
 
 pub const Request = struct {
     authority: storage_service.AuthorityContext,
@@ -122,7 +123,7 @@ pub const Launcher = struct {
             .label = "launcher-client",
             .flags = .{ .local_only = true },
         }, now_ticks);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now_ticks) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now_ticks) catch |err| native_util.impossibleByInvariantError("launcher client endpoint create rollback retires the minted endpoint", err);
         const server = try kernel.endpointCreate(.{
             .header = component_port.makeHeader(.endpoint_create, server_task.id),
             .authority_capability_id = server_authority,
@@ -130,7 +131,7 @@ pub const Launcher = struct {
             .label = "launcher-session",
             .flags = .{ .local_only = true, .service_port = true },
         }, now_ticks);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now_ticks) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now_ticks) catch |err| native_util.impossibleByInvariantError("launcher server endpoint create rollback retires the minted endpoint", err);
         _ = try kernel.endpointConnect(.{
             .header = component_port.makeHeader(.endpoint_connect, client_task.id),
             .endpoint_capability_id = client.capability_id,

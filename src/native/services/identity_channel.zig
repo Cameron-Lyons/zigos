@@ -8,6 +8,7 @@ const executor = @import("../task/userspace_executor.zig");
 const request_mod = @import("identity_request.zig");
 const assertion_wire = @import("identity_assertion_wire.zig");
 pub const protocol = @import("../../userspace/identity_protocol.zig");
+const native_util = @import("../core/util.zig");
 
 // Retain at a stable address. One explicitly approved, short-lived credential
 // grant yields at most one assertion. No application-supplied authority is used.
@@ -54,7 +55,7 @@ pub const Channel = struct {
             .label = "identity-client",
             .flags = .{ .local_only = true },
         }, now);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(client.endpoint.endpoint_id), now) catch |err| native_util.impossibleByInvariantError("identity client endpoint create rollback retires the minted endpoint", err);
         const server = try kernel.endpointCreate(.{
             .header = port.makeHeader(.endpoint_create, service_task_id),
             .authority_capability_id = executor.resolveMailboxAuthorities(service_task, kernel.kernel.capability_table, now).bootstrap_capability_id,
@@ -62,7 +63,7 @@ pub const Channel = struct {
             .label = "identity-session",
             .flags = .{ .local_only = true, .service_port = true },
         }, now);
-        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now) catch unreachable;
+        errdefer kernel.kernel.retireEndpoint(ids.endpoint(server.endpoint.endpoint_id), now) catch |err| native_util.impossibleByInvariantError("identity server endpoint create rollback retires the minted endpoint", err);
         _ = try kernel.endpointConnect(.{
             .header = port.makeHeader(.endpoint_connect, task_id),
             .endpoint_capability_id = client.capability_id,
