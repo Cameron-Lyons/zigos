@@ -43,7 +43,7 @@ pub const Coordinator = struct {
         if (@cmpxchgStrong(u8, &self.phase, @backingInt(Phase.idle), @backingInt(Phase.preparing), .acq_rel, .acquire)) |phase|
             return if (phase == @backingInt(Phase.failed)) error.Failed else error.Busy;
         const generation = std.math.add(u64, self.last_generation, 1) catch {
-            self.fail(caller) catch unreachable;
+            self.fail(caller) catch {};
             return error.GenerationExhausted;
         };
         self.last_generation = generation;

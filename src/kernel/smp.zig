@@ -91,8 +91,8 @@ else
 var cpus: [MAX_CPUS]Cpu = @as([MAX_CPUS]Cpu, @splat(.{}));
 var cpu_count: u8 = 1;
 var online_count: u8 = 1;
-var tlb_requests = tlb_request.Coordinator.init(0) catch unreachable;
-var cache_transitions = cache_rendezvous.Coordinator.init(0) catch unreachable;
+var tlb_requests = tlb_request.Coordinator.init(0) catch @panic("BSP owns the TLB coordinator");
+var cache_transitions = cache_rendezvous.Coordinator.init(0) catch @panic("BSP owns the cache rendezvous");
 var cache_transition_generation: u64 = 0;
 var cache_transition_restore_interrupts = false;
 var initialized = false;
@@ -248,12 +248,12 @@ fn shootdown(target: tlb_request.Target) void {
     // duplicate or delayed acknowledgement cannot complete another request.
     while (!tlb_requests.complete(request.generation)) {
         if (deadline.expired()) {
-            tlb_requests.fail(self) catch unreachable;
+            tlb_requests.fail(self) catch @panic("TLB coordinator reject after shootdown timeout");
             @panic("remote TLB shootdown timed out");
         }
         spin.hint();
     }
-    tlb_requests.finish(self, request.generation) catch unreachable;
+    tlb_requests.finish(self, request.generation) catch @panic("TLB shootdown finish matches the issued generation");
 }
 
 // The issuer plus every online CPU that may hold the target's translations.
@@ -423,7 +423,7 @@ pub fn endDeviceAliasTransition() void {
     cache_transitions.release(self, cache_transition_generation) catch
         @call(.never_inline, cacheTransitionFailure, .{.retirement_barrier});
     waitForCachePhase(.releasing);
-    cache_transitions.finish(self, cache_transition_generation) catch unreachable;
+    cache_transitions.finish(self, cache_transition_generation) catch @panic("cache transition finish matches the issued generation");
     cache_transition_generation = 0;
     if (cache_transition_restore_interrupts) x86.sti();
 }
@@ -437,7 +437,7 @@ inline fn waitForCachePhase(comptime phase: cache_rendezvous.Phase) void {
         else => @compileError("invalid cache barrier phase"),
     }) {
         if (deadline.expired()) {
-            cache_transitions.fail(currentCpuIndex()) catch unreachable;
+            cache_transitions.fail(currentCpuIndex()) catch @panic("cache rendezvous reject after barrier timeout");
             @call(.never_inline, cacheTransitionFailure, .{.timeout});
         }
         spin.hint();
