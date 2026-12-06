@@ -692,8 +692,6 @@ fn beginStorageSubmit() ?StorageSubmission {
 }
 
 fn attachSealedPublishedStorageBackend(publication: *const StoragePublication, backend: storage_volume.Backend) bool {
-    // Do not restore attachPublishedStorageBackend(publication, publication.backend.?) here.
-    // That path republishes the raw NVMe backend after claim and seals checkpoint I/O closed.
     return attachPublishedStorageBackend(publication, backend);
 }
 
