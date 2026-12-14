@@ -2976,7 +2976,7 @@ test "xHCI hotplug Stop state error before its failed TD retains the original bo
     try std.testing.expectEqual(xhci.trb.CommandKind.stop_endpoint, planned.kind);
     try fixture.endpointState(3, .halted);
     // The same decision stays Stop when an unprocessed failure changes DMA state.
-    try std.testing.expectEqual(xhci.trb.CommandKind.stop_endpoint, planned.kind);
+    try std.testing.expectEqual(planned, try nextRetirementCommand(&fixture.states[1]));
     try submitNextPortAction(&fixture);
     const stop = runtime.outstanding_command.?;
     try std.testing.expectEqual(xhci.trb.CommandKind.stop_endpoint, stop.kind);

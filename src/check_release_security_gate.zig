@@ -424,8 +424,9 @@ fn validateReleaseArtifactSelectionPolicy(
 }
 
 fn releaseArtifactPathAllowed(selection: ReleaseArtifactSelection, path: []const u8) bool {
-    _ = selection;
-    return release_catalog.isProductionTarget(path);
+    return isOneOf(path, selection.exact_paths) and
+        !isOneOf(path, selection.forbidden_paths) and
+        release_catalog.isProductionTarget(path);
 }
 
 fn validateReleaseArtifacts(
@@ -886,6 +887,8 @@ fn validateReleaseArtifacts(
             for (paths) |path| {
                 if (!isOneOf(path, &REQUIRED_PRODUCTION_USERSPACE_PATHS)) {
                     try common.addError(errors, allocator, "production-userspace-images contains an unapproved path: {s}", .{path});
+                } else if (!releaseArtifactPathAllowed(artifact_selection, path)) {
+                    try common.addError(errors, allocator, "release artifact {s} path is outside the production release allowlist: {s}", .{ id, path });
                 }
             }
         }
@@ -919,6 +922,17 @@ test "release policy uses the exact authenticated production catalogs" {
     try std.testing.expect(!release_catalog.isProductionTarget("build/os-verification.iso"));
     try std.testing.expect(!release_catalog.isProductionTarget("spec/release_security/release_keyring.json"));
     try std.testing.expect(!release_catalog.isProductionTarget("spec/release_security/revoked_release_keys.json"));
+}
+
+test "release artifact paths must be selected, not forbidden, and in the production catalog" {
+    const selection = ReleaseArtifactSelection{
+        .exact_paths = &.{ "build/os.iso", "build/os-verification.iso", "zig-out/bin/unlisted.elf" },
+        .forbidden_paths = &.{"build/os-verification.iso"},
+    };
+    try std.testing.expect(releaseArtifactPathAllowed(selection, "build/os.iso"));
+    try std.testing.expect(!releaseArtifactPathAllowed(selection, "zig-out/bin/kernel-zigos-native.elf"));
+    try std.testing.expect(!releaseArtifactPathAllowed(selection, "build/os-verification.iso"));
+    try std.testing.expect(!releaseArtifactPathAllowed(selection, "zig-out/bin/unlisted.elf"));
 }
 
 test "release evidence excludes bundle-controlled trust authorities" {
