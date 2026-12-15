@@ -413,10 +413,6 @@ pub const Supervisor = struct {
         diagnostics[slot_index] = event;
     }
 
-    fn diagnosticsPtr(self: *Supervisor) ?*DiagnosticArray {
-        return self.diagnostics.get();
-    }
-
     fn diagnosticsConst(self: *const Supervisor) ?*const DiagnosticArray {
         return self.diagnostics.get();
     }

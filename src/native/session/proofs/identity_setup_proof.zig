@@ -4,7 +4,6 @@ const setup = @import("../../platform/trusted_setup_entry.zig");
 const provisioning = @import("../../services/identity_provisioning.zig");
 const recovery = @import("../../services/identity_recovery_record.zig");
 const enrollment = @import("../../services/identity_enrollment.zig");
-const catalog = @import("../../storage/vault_catalog.zig");
 const identity_proof = @import("identity_session_proof.zig");
 const display = @import("../../platform/desktop_display.zig");
 const framebuffer = @import("../../../kernel/platform/framebuffer_hw.zig");
