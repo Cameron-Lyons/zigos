@@ -6,6 +6,10 @@ const native_util = @import("../core/util.zig");
 const policy_mediation = @import("policy_mediation.zig");
 const units = @import("../core/units.zig");
 
+const appendFmt = native_util.appendFmt;
+const appendText = native_util.appendText;
+const appendTextParts = native_util.appendTextParts;
+const appendUnsigned = native_util.appendUnsigned;
 const yesNo = native_util.yesNo;
 const REVIEW_RENDER_BUFFER_BYTES: usize = units.kibibytes(2);
 const REVIEW_REQUEST_BUFFER_BYTES: usize = 512;
@@ -391,34 +395,6 @@ fn backgroundVisibilityLabel(visibility: manifest.BackgroundVisibility) []const 
     };
 }
 
-fn appendText(buffer: []u8, used: *usize, text: []const u8) !void {
-    if (used.* + text.len > buffer.len) return error.NoSpaceLeft;
-    @memcpy(buffer[used.*..][0..text.len], text);
-    used.* += text.len;
-}
-
-inline fn appendTextParts(buffer: []u8, used: *usize, parts: anytype) !void {
-    var total_len: usize = 0;
-    inline for (parts) |part| total_len += part.len;
-    if (total_len > buffer.len -| used.*) return error.NoSpaceLeft;
-
-    inline for (parts) |part| {
-        @memcpy(buffer[used.*..][0..part.len], part);
-        used.* += part.len;
-    }
-}
-
-fn appendUnsigned(buffer: []u8, used: *usize, value: u64) !void {
-    var number_buffer: [20]u8 = undefined;
-    const number_len = std.fmt.printInt(&number_buffer, value, 10, .lower, .{});
-    try appendText(buffer, used, number_buffer[0..number_len]);
-}
-
-fn appendFmt(buffer: []u8, used: *usize, comptime fmt: []const u8, args: anytype) !void {
-    const rendered = try std.fmt.bufPrint(buffer[used.*..], fmt, args);
-    used.* += rendered.len;
-}
-
 test "review sessions store decisions in compact masks" {
     try std.testing.expectEqual(u8, @FieldType(ReviewSession, "decision_count"));
     try std.testing.expectEqual(u16, @FieldType(ReviewSession, "allowed_mask"));
@@ -585,25 +561,6 @@ test "renderToBuffer preserves the exact permission review text" {
     try std.testing.expectError(
         error.NoSpaceLeft,
         renderToBuffer(undersized_backing[0 .. expected.len - 1], &session),
-    );
-    try std.testing.expectEqual(@as(u8, 0xa5), undersized_backing[expected.len - 1]);
-}
-
-test "permission review renders maximum unsigned values in exact buffers" {
-    const expected = "18446744073709551615";
-    const maximum: u64 = std.math.maxInt(u64);
-    var exact_buffer: [expected.len]u8 = undefined;
-    var used: usize = 0;
-
-    try appendUnsigned(&exact_buffer, &used, maximum);
-    try std.testing.expectEqual(expected.len, used);
-    try std.testing.expectEqualStrings(expected, exact_buffer[0..used]);
-
-    var undersized_backing = @as([expected.len]u8, @splat(0xa5));
-    used = 0;
-    try std.testing.expectError(
-        error.NoSpaceLeft,
-        appendUnsigned(undersized_backing[0 .. expected.len - 1], &used, maximum),
     );
     try std.testing.expectEqual(@as(u8, 0xa5), undersized_backing[expected.len - 1]);
 }

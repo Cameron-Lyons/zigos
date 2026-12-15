@@ -2,6 +2,7 @@ const std = @import("std");
 const abi = @import("../core/abi.zig");
 const manifest = @import("manifest.zig");
 const native_util = @import("../core/util.zig");
+const appendTextParts = native_util.appendTextParts;
 const yesNo = native_util.yesNo;
 
 pub const MAX_LABEL_BYTES: usize = 48;
@@ -233,23 +234,6 @@ comptime {
         if (policyLabel(reason).len > MAX_LABEL_BYTES) {
             @compileError("permission policy label exceeds its compact ceiling");
         }
-    }
-}
-
-fn appendText(buffer: []u8, used: *usize, text: []const u8) RenderError!void {
-    if (used.* + text.len > buffer.len) return error.NoSpaceLeft;
-    @memcpy(buffer[used.*..][0..text.len], text);
-    used.* += text.len;
-}
-
-inline fn appendTextParts(buffer: []u8, used: *usize, parts: anytype) RenderError!void {
-    var total_len: usize = 0;
-    inline for (parts) |part| total_len += part.len;
-    if (total_len > buffer.len -| used.*) return error.NoSpaceLeft;
-
-    inline for (parts) |part| {
-        @memcpy(buffer[used.*..][0..part.len], part);
-        used.* += part.len;
     }
 }
 

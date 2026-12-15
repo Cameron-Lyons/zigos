@@ -11,6 +11,7 @@ const sync_service = @import("../sync/sync_service.zig");
 const task_runtime = @import("../task/task_runtime.zig");
 const units = @import("../core/units.zig");
 const workspace = @import("../storage/workspace.zig");
+const appendFmt = native_util.appendFmt;
 const copyText = native_util.copyText;
 const yesNo = native_util.yesNo;
 
@@ -392,11 +393,6 @@ test "allocated native ux controller initializes empty reusable flow state" {
     try std.testing.expectEqual(FlowKind.recover_system, flow.kind);
     try std.testing.expect(flow.subject.eql(subject));
     try std.testing.expectEqualStrings("allocated recovery", flow.detailSlice());
-}
-
-fn appendFmt(buffer: []u8, used: *usize, comptime fmt: []const u8, args: anytype) !void {
-    const rendered = try std.fmt.bufPrint(buffer[used.*..], fmt, args);
-    used.* += rendered.len;
 }
 
 test "native ux records task workspace pairing review and recovery flows" {

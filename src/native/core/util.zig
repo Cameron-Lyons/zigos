@@ -1,6 +1,7 @@
 const std = @import("std");
 
 pub const CopyTextExactError = error{DestinationTooSmall};
+pub const AppendTextError = error{NoSpaceLeft};
 pub const FNV1A_64_OFFSET_BASIS: u64 = 0xCBF2_9CE4_8422_2325;
 pub const FNV1A_64_PRIME: u64 = 0x0000_0100_0000_01B3;
 
@@ -25,6 +26,34 @@ pub fn copyTextExact(dest: []u8, src: []const u8) CopyTextExactError!usize {
 
 pub fn yesNo(value: bool) []const u8 {
     return if (value) "yes" else "no";
+}
+
+pub inline fn appendText(buffer: []u8, used: *usize, text: []const u8) AppendTextError!void {
+    if (text.len > buffer.len -| used.*) return error.NoSpaceLeft;
+    @memcpy(buffer[used.*..][0..text.len], text);
+    used.* += text.len;
+}
+
+pub inline fn appendTextParts(buffer: []u8, used: *usize, parts: anytype) AppendTextError!void {
+    var total_len: usize = 0;
+    inline for (parts) |part| total_len += part.len;
+    if (total_len > buffer.len -| used.*) return error.NoSpaceLeft;
+
+    inline for (parts) |part| {
+        @memcpy(buffer[used.*..][0..part.len], part);
+        used.* += part.len;
+    }
+}
+
+pub inline fn appendUnsigned(buffer: []u8, used: *usize, value: u64) AppendTextError!void {
+    var number_buffer: [20]u8 = undefined;
+    const number_len = std.fmt.printInt(&number_buffer, value, 10, .lower, .{});
+    try appendText(buffer, used, number_buffer[0..number_len]);
+}
+
+pub fn appendFmt(buffer: []u8, used: *usize, comptime fmt: []const u8, args: anytype) AppendTextError!void {
+    const rendered = std.fmt.bufPrint(buffer[used.*..], fmt, args) catch return error.NoSpaceLeft;
+    used.* += rendered.len;
 }
 
 pub fn fnv1a64(bytes: []const u8) u64 {
@@ -105,4 +134,23 @@ test "fnv1a helpers append integers as little endian bytes" {
     manual32 = fnv1a64AppendByte(manual32, 0x34);
     manual32 = fnv1a64AppendByte(manual32, 0x12);
     try std.testing.expectEqual(manual32, fnv1a64AppendU32LittleEndian(seeded, 0x1234_5678));
+}
+
+test "appendUnsigned renders maximum u64 in exact buffers and rejects undersized buffers" {
+    const expected = "18446744073709551615";
+    const maximum: u64 = std.math.maxInt(u64);
+    var exact_buffer: [expected.len]u8 = undefined;
+    var used: usize = 0;
+
+    try appendUnsigned(&exact_buffer, &used, maximum);
+    try std.testing.expectEqual(expected.len, used);
+    try std.testing.expectEqualStrings(expected, exact_buffer[0..used]);
+
+    var undersized_backing = @as([expected.len]u8, @splat(0xa5));
+    used = 0;
+    try std.testing.expectError(
+        error.NoSpaceLeft,
+        appendUnsigned(undersized_backing[0 .. expected.len - 1], &used, maximum),
+    );
+    try std.testing.expectEqual(@as(u8, 0xa5), undersized_backing[expected.len - 1]);
 }

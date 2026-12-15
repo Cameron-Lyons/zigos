@@ -10,7 +10,6 @@ const common = @import("check_common.zig");
 // benchmark harness may keep plain unreachable.
 
 const SOURCE_DIRS = [_][]const u8{ "src", "tools" };
-const IGNORED_DIRS = [_][]const u8{ ".zig-cache", "zig-cache", "zig-out", "build" };
 
 const FORBIDDEN_ZERO_PREFIXES = [_][]const u8{
     "src/native/session/proofs/",
@@ -69,7 +68,7 @@ pub fn main(init: std.process.Init) !void {
 
     var errors = std.ArrayList([]const u8).empty;
     var sources = std.StringHashMap(void).init(allocator);
-    for (SOURCE_DIRS) |dir| try collectZigSources(allocator, io, dir, &sources);
+    for (SOURCE_DIRS) |dir| try common.collectZigSources(allocator, io, dir, &sources);
 
     var counts = std.StringHashMap(usize).init(allocator);
     var source_it = sources.iterator();
@@ -195,33 +194,6 @@ fn countProductUnreachable(source: []const u8) usize {
 fn lineHasProductUnreachable(line: []const u8) bool {
     return std.mem.indexOf(u8, line, "catch unreachable") != null or
         std.mem.indexOf(u8, line, "orelse unreachable") != null;
-}
-
-fn collectZigSources(
-    allocator: std.mem.Allocator,
-    io: std.Io,
-    path: []const u8,
-    sources: *std.StringHashMap(void),
-) !void {
-    var dir = try std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true, .follow_symlinks = false });
-    defer dir.close(io);
-
-    var iterator = dir.iterate();
-    while (try iterator.next(io)) |entry| {
-        const child = try std.fmt.allocPrint(allocator, "{s}/{s}", .{ path, entry.name });
-        switch (entry.kind) {
-            .directory => if (!isIgnoredDir(entry.name)) try collectZigSources(allocator, io, child, sources),
-            .file => if (std.mem.endsWith(u8, entry.name, ".zig")) try sources.put(child, {}),
-            else => {},
-        }
-    }
-}
-
-fn isIgnoredDir(name: []const u8) bool {
-    for (IGNORED_DIRS) |ignored| {
-        if (std.mem.eql(u8, name, ignored)) return true;
-    }
-    return false;
 }
 
 test "product unreachable detector skips test blocks and counts product sites" {

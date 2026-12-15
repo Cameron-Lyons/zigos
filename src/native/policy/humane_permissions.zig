@@ -4,9 +4,13 @@ const background_dispatch = @import("../task/background_dispatch.zig");
 const capability = @import("../kernel_api/capability.zig");
 const denial_explanation = @import("denial_explanation.zig");
 const manifest = @import("manifest.zig");
+const native_util = @import("../core/util.zig");
 const principal = @import("../core/principal.zig");
 const units = @import("../core/units.zig");
 const workspace = @import("../storage/workspace.zig");
+const appendFmt = native_util.appendFmt;
+const appendText = native_util.appendText;
+const appendUnsigned = native_util.appendUnsigned;
 
 pub const RenderError = error{NoSpaceLeft};
 const PERMISSION_RECEIPT_BUFFER_BYTES: usize = 512;
@@ -424,42 +428,6 @@ fn backgroundVisibilityLabel(visibility: manifest.BackgroundVisibility) []const 
         .user_visible => "visible",
         .audit_only => "audit only",
     };
-}
-
-fn appendText(buffer: []u8, used: *usize, text: []const u8) RenderError!void {
-    if (used.* + text.len > buffer.len) return error.NoSpaceLeft;
-    @memcpy(buffer[used.*..][0..text.len], text);
-    used.* += text.len;
-}
-
-fn appendUnsigned(buffer: []u8, used: *usize, value: u64) RenderError!void {
-    var number_buffer: [20]u8 = undefined;
-    const number_len = std.fmt.printInt(&number_buffer, value, 10, .lower, .{});
-    try appendText(buffer, used, number_buffer[0..number_len]);
-}
-
-fn appendFmt(buffer: []u8, used: *usize, comptime fmt: []const u8, args: anytype) RenderError!void {
-    const rendered = std.fmt.bufPrint(buffer[used.*..], fmt, args) catch return error.NoSpaceLeft;
-    used.* += rendered.len;
-}
-
-test "humane permission rendering handles maximum unsigned values" {
-    const expected = "18446744073709551615";
-    const maximum: u64 = std.math.maxInt(u64);
-    var exact_buffer: [expected.len]u8 = undefined;
-    var used: usize = 0;
-
-    try appendUnsigned(&exact_buffer, &used, maximum);
-    try std.testing.expectEqual(expected.len, used);
-    try std.testing.expectEqualStrings(expected, exact_buffer[0..used]);
-
-    var undersized_backing = @as([expected.len]u8, @splat(0xa5));
-    used = 0;
-    try std.testing.expectError(
-        error.NoSpaceLeft,
-        appendUnsigned(undersized_backing[0 .. expected.len - 1], &used, maximum),
-    );
-    try std.testing.expectEqual(@as(u8, 0xa5), undersized_backing[expected.len - 1]);
 }
 
 test "humane permission receipts include grant reason duration egress and revocation" {
