@@ -161,6 +161,35 @@ pub fn containsAsciiIgnoreCase(haystack: []const u8, needle: []const u8) bool {
     return false;
 }
 
+pub const ignored_source_dirs = [_][]const u8{ ".zig-cache", "zig-cache", "zig-out", "build" };
+
+pub fn collectZigSources(
+    allocator: std.mem.Allocator,
+    io: std.Io,
+    path: []const u8,
+    sources: *std.StringHashMap(void),
+) !void {
+    var dir = try std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true, .follow_symlinks = false });
+    defer dir.close(io);
+
+    var iterator = dir.iterate();
+    while (try iterator.next(io)) |entry| {
+        const child = try std.fmt.allocPrint(allocator, "{s}/{s}", .{ path, entry.name });
+        switch (entry.kind) {
+            .directory => if (!isIgnoredSourceDir(entry.name)) try collectZigSources(allocator, io, child, sources),
+            .file => if (std.mem.endsWith(u8, entry.name, ".zig")) try sources.put(child, {}),
+            else => {},
+        }
+    }
+}
+
+fn isIgnoredSourceDir(name: []const u8) bool {
+    for (ignored_source_dirs) |ignored| {
+        if (std.mem.eql(u8, name, ignored)) return true;
+    }
+    return false;
+}
+
 pub fn errorContains(errors: []const []const u8, needle: []const u8) bool {
     for (errors) |message| {
         if (std.mem.indexOf(u8, message, needle) != null) return true;

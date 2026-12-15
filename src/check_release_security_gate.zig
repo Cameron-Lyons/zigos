@@ -24,7 +24,6 @@ const CRASH_DUMP_REDACTION_PATH = "spec/release_security/crash_dump_redaction.js
 const VULNERABILITY_DISCLOSURE_PATH = "spec/release_security/vulnerability_disclosure.json";
 const SECURITY_POLICY_PATH = "SECURITY.md";
 
-const REQUIRED_RELEASE_BASE_TARGET_PATHS = release_catalog.production_base_target_paths;
 const REQUIRED_PRODUCTION_USERSPACE_PATHS = release_catalog.production_userspace_target_paths;
 const REQUIRED_RELEASE_TARGET_PATHS = release_catalog.production_target_paths;
 const REQUIRED_RELEASE_EVIDENCE_NAMES = release_catalog.release_evidence_names;

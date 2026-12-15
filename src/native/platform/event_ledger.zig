@@ -16,7 +16,12 @@ const storage_service = @import("../storage/storage_service.zig");
 const workspace = @import("../storage/workspace.zig");
 const kinds = @import("event_kinds.zig");
 const table_backing = @import("../core/table_backing.zig");
+const appendFmt = native_util.appendFmt;
+const appendText = native_util.appendText;
+const appendTextParts = native_util.appendTextParts;
+const appendUnsigned = native_util.appendUnsigned;
 const copyText = native_util.copyText;
+const yesNo = native_util.yesNo;
 
 pub const MAX_EVENTS: usize = 64;
 pub const MAX_DETAIL_BYTES: usize = 512;
@@ -2520,38 +2525,6 @@ fn renderTextEvent(event: *const Event, buffer: []u8, used: *usize, include_prot
 inline fn exportDetailSlice(event: *const Event, include_protected_content: bool) []const u8 {
     if (event.detail_protected and !include_protected_content) return "redacted";
     return event.detailSlice();
-}
-
-inline fn appendText(buffer: []u8, used: *usize, value: []const u8) Error!void {
-    if (value.len > buffer.len -| used.*) return error.NoSpaceLeft;
-    @memcpy(buffer[used.*..][0..value.len], value);
-    used.* += value.len;
-}
-
-inline fn appendTextParts(buffer: []u8, used: *usize, parts: anytype) Error!void {
-    var total_len: usize = 0;
-    inline for (parts) |part| total_len += part.len;
-    if (total_len > buffer.len -| used.*) return error.NoSpaceLeft;
-
-    inline for (parts) |part| {
-        @memcpy(buffer[used.*..][0..part.len], part);
-        used.* += part.len;
-    }
-}
-
-inline fn appendUnsigned(buffer: []u8, used: *usize, value: anytype) Error!void {
-    var number_buffer: [20]u8 = undefined;
-    const number_len = std.fmt.printInt(&number_buffer, value, 10, .lower, .{});
-    try appendText(buffer, used, number_buffer[0..number_len]);
-}
-
-fn appendFmt(buffer: []u8, used: *usize, comptime fmt: []const u8, args: anytype) Error!void {
-    const rendered = std.fmt.bufPrint(buffer[used.*..], fmt, args) catch return error.NoSpaceLeft;
-    used.* += rendered.len;
-}
-
-inline fn yesNo(value: bool) []const u8 {
-    return if (value) "yes" else "no";
 }
 
 fn stateObjectId() u64 {

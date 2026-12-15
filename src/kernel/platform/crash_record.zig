@@ -154,26 +154,6 @@ fn fingerprintReason(reason: []const u8) u64 {
     return hash;
 }
 
-fn sameRecord(left: Record, right: Record) bool {
-    return std.mem.eql(u8, std.mem.asBytes(&left), std.mem.asBytes(&right));
-}
-
-fn sameRedactionMetadata(left: RedactionMetadata, right: RedactionMetadata) bool {
-    return left.policy_version == right.policy_version and
-        left.redacted == right.redacted and
-        left.marker_mask == right.marker_mask and
-        left.reason_fingerprint == right.reason_fingerprint;
-}
-
-fn reportRedactionValid(record: Record, report: []const u8) bool {
-    if (std.mem.indexOf(u8, report, "redaction_policy=") == null) return false;
-    const metadata = redactionMetadata(record);
-    if (!metadata.redacted) return std.mem.indexOf(u8, report, "redacted=no") != null;
-    const reason = record.reason[0..@min(record.reason_len, MAX_REASON_BYTES)];
-    return std.mem.indexOf(u8, report, "redacted=yes") != null and
-        std.mem.indexOf(u8, report, reason) == null;
-}
-
 fn checksum(record: Record) u32 {
     const bytes = std.mem.asBytes(&record);
     var value: u32 = 0x811C_9DC5;

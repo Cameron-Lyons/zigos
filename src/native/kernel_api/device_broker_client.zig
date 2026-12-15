@@ -60,11 +60,6 @@ pub const Client = struct {
         }, self.now_ticks);
     }
 
-    fn nextCorrelationId(self: *Client) u64 {
-        defer self.next_correlation_id += 1;
-        return self.next_correlation_id;
-    }
-
     fn requireCurrentGeneration(self: *const Client) Error!void {
         const task = self.kernel_port.kernel.runtime.find(self.task_id) orelse return error.KernelPortUnavailable;
         if (task.process_generation != self.process_generation) return error.StaleGeneration;

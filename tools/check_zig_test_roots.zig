@@ -15,7 +15,6 @@ const TEST_ROOTS = [_][]const u8{
 };
 
 const SOURCE_DIRS = [_][]const u8{ "src", "tools" };
-const IGNORED_DIRS = [_][]const u8{ ".zig-cache", "zig-cache", "zig-out", "build" };
 
 const NamedImport = struct {
     name: []const u8,
@@ -39,7 +38,7 @@ pub fn main(init: std.process.Init) !void {
 
     var errors = std.ArrayList([]const u8).empty;
     var sources = std.StringHashMap(void).init(allocator);
-    for (SOURCE_DIRS) |dir| try collectZigSources(allocator, io, dir, &sources);
+    for (SOURCE_DIRS) |dir| try common.collectZigSources(allocator, io, dir, &sources);
     var test_files = std.StringHashMap(void).init(allocator);
 
     var source_it = sources.iterator();
@@ -99,33 +98,6 @@ pub fn main(init: std.process.Init) !void {
         "Zig test roots OK: {d} test-bearing source files reachable from {d} test roots\n",
         .{ test_files.count(), TEST_ROOTS.len },
     );
-}
-
-fn collectZigSources(
-    allocator: std.mem.Allocator,
-    io: std.Io,
-    path: []const u8,
-    sources: *std.StringHashMap(void),
-) !void {
-    var dir = try std.Io.Dir.cwd().openDir(io, path, .{ .iterate = true, .follow_symlinks = false });
-    defer dir.close(io);
-
-    var iterator = dir.iterate();
-    while (try iterator.next(io)) |entry| {
-        const child = try std.fmt.allocPrint(allocator, "{s}/{s}", .{ path, entry.name });
-        switch (entry.kind) {
-            .directory => if (!isIgnoredDir(entry.name)) try collectZigSources(allocator, io, child, sources),
-            .file => if (std.mem.endsWith(u8, entry.name, ".zig")) try sources.put(child, {}),
-            else => {},
-        }
-    }
-}
-
-fn isIgnoredDir(name: []const u8) bool {
-    for (IGNORED_DIRS) |ignored| {
-        if (std.mem.eql(u8, name, ignored)) return true;
-    }
-    return false;
 }
 
 fn hasTests(allocator: std.mem.Allocator, io: std.Io, path: []const u8) !bool {

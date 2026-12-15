@@ -187,35 +187,6 @@ pub const StandaloneImageSpec = struct {
     contract_flags: u32 = 0,
 };
 
-fn serviceBuildImageSpec(comptime class: service_catalog.ServiceClass, comptime component_class: ComponentClass) BuildImageSpec {
-    const entry = service_catalog.entryForClass(class).?;
-    const catalog_image = entry.userspace_image.?;
-    const publisher = Publisher.fromName(catalog_image.publisher) orelse
-        @compileError("userspace service publisher is not represented by the runtime catalog");
-    return .{
-        .image = .{
-            .bundle_id = catalog_image.bundle_id.ptr,
-            .display_name = catalog_image.display_name.ptr,
-            .label = catalog_image.label.ptr,
-            .entry = catalog_image.entry.ptr,
-            .provided_interface = optionalManifestDecl(manifest.InterfaceDecl, &.{entry.interface}, "provided interfaces"),
-            .metadata = runtimeImageMetadata(
-                catalog_image.bundle_id,
-                publisher,
-                .stable,
-                component_class,
-                catalog_image.role_tag,
-                catalog_image.heartbeat_increment,
-                catalog_image.contract_flags,
-            ),
-        },
-        .artifact_name = catalog_image.artifact_name,
-        .source_path = catalog_image.source_path,
-        .service_class = class,
-        .service_kind = catalog_image.service_kind,
-    };
-}
-
 pub fn standaloneBuildImageSpec(comptime spec: StandaloneImageSpec) BuildImageSpec {
     return .{
         .image = .{

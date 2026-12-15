@@ -1267,11 +1267,6 @@ pub const Directory = struct {
         return self.workspaceSlotAt(slot_index, lookup);
     }
 
-    fn lookupWorkspaceOwnerLabelConst(self: *const Directory, lookup: WorkspaceLookup) ?*const WorkspaceSlot {
-        const slot_index = self.workspace_owner_label_index.lookup(workspaceOwnerLabelKey(lookup.owner, lookup.label)) orelse return null;
-        return self.workspaceSlotAtConst(slot_index, lookup);
-    }
-
     fn lookupWorkspaceLabel(self: *Directory, label: []const u8) ?*WorkspaceSlot {
         var cursor = self.workspace_label_index.head(workspaceLabelKey(label));
         while (cursor != indexed_arena.no_index) : (cursor = self.workspace_label_index.next(cursor)) {
@@ -1287,11 +1282,6 @@ pub const Directory = struct {
         return self.snapshotSlotAt(slot_index, lookup);
     }
 
-    fn lookupSnapshotLabelConst(self: *const Directory, lookup: SnapshotLookup) ?*const SnapshotSlot {
-        const slot_index = self.snapshot_label_index.lookup(snapshotLabelKey(lookup.workspace_id, lookup.label)) orelse return null;
-        return self.snapshotSlotAtConst(slot_index, lookup);
-    }
-
     fn workspaceSlotAt(self: *Directory, slot_index: usize, lookup: WorkspaceLookup) ?*WorkspaceSlot {
         if (slot_index >= MAX_WORKSPACES) native_util.impossibleByInvariant("workspace owner-label index points outside slots");
         const slot = &self.workspaces.slots[slot_index];
@@ -1300,23 +1290,7 @@ pub const Directory = struct {
         return slot;
     }
 
-    fn workspaceSlotAtConst(self: *const Directory, slot_index: usize, lookup: WorkspaceLookup) ?*const WorkspaceSlot {
-        if (slot_index >= MAX_WORKSPACES) native_util.impossibleByInvariant("workspace owner-label index points outside slots");
-        const slot = &self.workspaces.slots[slot_index];
-        if (!slot.in_use) native_util.impossibleByInvariant("workspace owner-label index points at a free slot");
-        if (!workspaceSlotMatchesOwnerLabel(lookup, slot)) native_util.impossibleByInvariant("workspace owner-label index points at the wrong slot");
-        return slot;
-    }
-
     fn snapshotSlotAt(self: *Directory, slot_index: usize, lookup: SnapshotLookup) ?*SnapshotSlot {
-        if (slot_index >= MAX_SNAPSHOTS) native_util.impossibleByInvariant("snapshot label index points outside slots");
-        const slot = &self.snapshots.slots[slot_index];
-        if (!slot.in_use) native_util.impossibleByInvariant("snapshot label index points at a free slot");
-        if (!snapshotSlotMatchesWorkspaceLabel(lookup, slot)) native_util.impossibleByInvariant("snapshot label index points at the wrong slot");
-        return slot;
-    }
-
-    fn snapshotSlotAtConst(self: *const Directory, slot_index: usize, lookup: SnapshotLookup) ?*const SnapshotSlot {
         if (slot_index >= MAX_SNAPSHOTS) native_util.impossibleByInvariant("snapshot label index points outside slots");
         const slot = &self.snapshots.slots[slot_index];
         if (!slot.in_use) native_util.impossibleByInvariant("snapshot label index points at a free slot");

@@ -463,11 +463,6 @@ fn submitIoCommand(
     return submitCommand(self, &self.io, &cmd);
 }
 
-fn waitForIoCommand(self: *Controller, command: OutstandingCommand) Error!void {
-    const outstanding = [_]OutstandingCommand{command};
-    _ = try waitForAnyCompletion(self, &self.io, &outstanding);
-}
-
 fn flush(self: *Controller) Error!void {
     if (!self.io_ready) return error.NamespaceMissing;
     var command = @as([16]u32, @splat(0));
